@@ -1263,7 +1263,27 @@
     transition:width .34s cubic-bezier(.22,.61,.36,1),border-radius .34s,border-color .2s}
   .rk-addbar:not(.open){background:var(--ok);border-color:var(--ok)}   /* v155.1: green + */
   .lock-keylink[hidden]{display:none}
-  .lock-keylink{background:none;border:0;color:var(--muted);font-size:13px;text-decoration:underline;margin-top:12px;cursor:pointer}
+  /* v155.3: the key option is a real button right under Open; the key form
+     takes the password form's place (same spot), so it's never below the fold */
+  .lock-keylink{width:100%;max-width:280px;background:none;border:1px solid var(--line);border-radius:9px;
+    color:var(--paper);font-size:14px;font-family:var(--sans);padding:12px;cursor:pointer}
+  .lock-keylink:hover{border-color:var(--muted)}
+  .lock.has-keylink .lock-form{margin-bottom:12px}
+  .lock.has-keylink .lock-keylink{margin-bottom:8vh}
+  .lock.has-keylink{overflow-y:auto}
+  .lock-form[hidden]{display:none}
+  /* key fields: hidden by default, eye button to show */
+  .pw-wrap{position:relative;width:100%;max-width:280px;display:block}
+  .lock .pw-wrap{margin-bottom:12px}
+  .lock .pw-wrap input{margin-bottom:0;padding-left:44px;padding-right:44px}
+  .inv-sn-key .pw-wrap{flex:1;min-width:0;max-width:none}
+  .inv-sn-key .pw-wrap input{width:100%;padding-right:40px;box-sizing:border-box}
+  .pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;
+    display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:8px;
+    color:var(--muted);cursor:pointer;padding:0}
+  .pw-eye:hover{color:var(--paper)}
+  .inv-sn-key .pw-wrap .pw-eye{border:0;background:none;padding:0;width:34px;height:34px;min-width:0;color:var(--muted)}
+  .pw-eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .lock-keyform[hidden]{display:none}
   .invkey-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:9px 12px;
     border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:13px;color:var(--paper)}
@@ -1546,6 +1566,7 @@
   .rk-dock strong{display:block;font-size:10px;color:#D9D4CB}
   .rk-dock small{display:block;color:var(--muted);font-size:8px;margin-top:1px;white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis;max-width:190px}
+  .rk-sy.rk-refused{color:var(--laser)}
   .rk-syncbtn{height:36px;border:1px solid #3A4148;border-radius:8px;background:var(--surface-2);
     color:var(--muted);font-size:10px;font-weight:750;cursor:pointer;padding:0 13px;
     display:inline-flex;align-items:center;gap:6px;flex:none;font-family:var(--sans)}
@@ -2295,7 +2316,7 @@
        older one is still alive it hands Chrome the OLD manifest — no id, still
        called "Label" — so Chrome keeps recognising the app it already has. A
        different URL is a different cache entry, so this one cannot be stale. -->
-  <link rel="manifest" href="./manifest.json?v=155.2">
+  <link rel="manifest" href="./manifest.json?v=155.3">
   <meta name="theme-color" content="#14171A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2314,7 +2335,7 @@
   <h1 class="lock-name"><span class="w1">Cat</span><span class="w2">Caddy</span></h1>
   <p class="lock-sub" id="lockSub">Warming up the engine…</p>
   <p class="lock-hint" id="lockHint">Locks itself after 30 minutes.</p>
-  <div class="lock-form">
+  <div class="lock-form" id="lockPassForm">
     <input id="lockName" placeholder="username" autocomplete="off"
            autocapitalize="words" autocorrect="off" style="display:none">
     <input id="lockPass" type="password" placeholder="Password" autocomplete="current-password"
@@ -2322,11 +2343,11 @@
     <button class="btn btn-primary" id="lockGo">Open</button>
   </div>
   <!-- v155.1: a person's invoice upload key opens the Invoice screen only, on any computer -->
-  <button type="button" class="lock-keylink" id="lockKeyLink" hidden>Upload invoices with a key</button>
   <div class="lock-form lock-keyform" id="lockKeyForm" hidden>
-    <input id="lockKeyIn" placeholder="Invoice key" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    <input id="lockKeyIn" type="password" placeholder="Invoice key" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
     <button class="btn btn-primary" id="lockKeyGo">Open invoices</button>
   </div>
+  <button type="button" class="lock-keylink" id="lockKeyLink" hidden>Upload invoices with a key</button>
   <p class="lock-note" id="lockNote"></p>
   <p class="lock-greet" id="lockGreet"></p>
 </div>
@@ -5125,6 +5146,7 @@ async function openApp(){
   markLive();
   sessMark();
   setTimeout(()=>{ try{ invBgRefresh(true); }catch(e){} }, 2500);   // v155.1: new invoices from other phones
+  setTimeout(()=>{ try{ if(!invKeyGet()) rkRoutesPull(); }catch(e){} }, 4000);   // v155.3: learned tables from the Sheet
   const l = document.getElementById("lockScreen");
   l.classList.add("hidden");
   l.classList.remove("checking", "spinning", "big");
@@ -5476,12 +5498,43 @@ async function bootLock(){
     }
   }catch(e){}
   const l = document.getElementById("lockKeyLink"); if(l) l.hidden = !want;
+  const ls = document.getElementById("lockScreen"); if(ls && want) ls.classList.add("has-keylink");
+  try{ if(new URL(location.href).searchParams.has("invoice")) lockKeyMode(true); }catch(e){}
 })();
+/* v155.3: one form at a time, in the same spot: password <-> invoice key */
+function lockKeyMode(on){
+  const pf = document.getElementById("lockPassForm"), kf = document.getElementById("lockKeyForm"), l = document.getElementById("lockKeyLink");
+  if(pf) pf.hidden = !!on;
+  if(kf) kf.hidden = !on;
+  if(l) l.textContent = on ? "Back to password login" : "Upload invoices with a key";
+  const note = document.getElementById("lockNote"); if(note){ note.textContent = ""; note.classList.remove("bad"); }
+  setTimeout(()=>{ const i = document.getElementById(on ? "lockKeyIn" : "lockPass"); if(i) i.focus(); }, 30);
+}
 document.getElementById("lockKeyLink").addEventListener("click", ()=>{
-  const f = document.getElementById("lockKeyForm"); if(!f) return;
-  f.hidden = !f.hidden;
-  if(!f.hidden) setTimeout(()=>document.getElementById("lockKeyIn").focus(), 30);
+  const kf = document.getElementById("lockKeyForm");
+  lockKeyMode(!!(kf && kf.hidden));
 });
+/* v155.3: hidden-by-default key field with an eye button to show it */
+const EYE_ON  = '<svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.1 10.1 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c7 0 11 7 11 7a18.6 18.6 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+function addEye(input){
+  if(!input || input.dataset.eye) return;
+  input.dataset.eye = "1";
+  input.type = "password";
+  const w = document.createElement("span"); w.className = "pw-wrap";
+  input.parentNode.insertBefore(w, input); w.appendChild(input);
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "pw-eye"; b.setAttribute("aria-label", "Show key"); b.innerHTML = EYE_ON;
+  b.addEventListener("mousedown", e=>e.preventDefault());     // keep focus (and the caret) in the box
+  b.addEventListener("click", ()=>{
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    b.innerHTML = show ? EYE_OFF : EYE_ON;
+    b.setAttribute("aria-label", show ? "Hide key" : "Show key");
+  });
+  w.appendChild(b);
+}
+addEye(document.getElementById("lockKeyIn"));
 async function lockKeyGo(){
   const key = (document.getElementById("lockKeyIn").value || "").trim();
   const note = document.getElementById("lockNote");
@@ -7487,7 +7540,7 @@ let rec = null, micOn = false, heardText = "";
 let micMode = "scrap";
 /* Single source of truth for the build number. Bump on EVERY change so the
    About screen always tells the user whether they're on the latest. */
-const APP_VERSION = "v155.2";
+const APP_VERSION = "v155.3";
 /* ---- tap vs hold ----
    A produce room is loud, so the short press stays exactly as it was: one
    burst, one commit, nothing running while a forklift goes past. Holding is
@@ -9117,7 +9170,11 @@ function storeMeta(key, isPlu){
     if(it) return { unit:it.u||"", packWt:it.w||"" };
   }
   const e = (isPlu ? dbPluMap() : dbBcMap())[key] || {};
-  return { unit:String(e.unit||"").toLowerCase(), packWt:e.packWt||"" };
+  let unit = String(e.unit||"").toLowerCase();
+  // v155.3: no unit in STORE_ITEMS or the Sheet -> the built-in list's "sold
+  // each" flag (Cilantro 4899). Blank used to be read as kg by Scrap.
+  if(!unit && isPlu){ const d = DEFAULT_PLU.find(x=>x.plu === key); if(d && d.e) unit = "ea"; }
+  return { unit, packWt:e.packWt||"" };
 }
 /* ---- v150: a spoken brand must match the barcode's brand ----
    "PC lime" never fills the NNI Lime barcode. No brand said = no brand rule
@@ -13032,9 +13089,10 @@ function invSyncNoteRender(){
   if(invSyncNeedsKey()){
     if(invSyncErr.code === "BADKEY") invDevKeySet("");
     el.innerHTML = '<div class="inv-sn-txt"><b>Not shared yet:</b> ' + esc(invSyncErr.why) + '</div>' +
-      '<div class="inv-sn-key"><input id="invSyncKey" placeholder="Invoice key" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" id="invSyncKeyGo">Send</button></div>';
+      '<div class="inv-sn-key"><input id="invSyncKey" type="password" placeholder="Invoice key" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" id="invSyncKeyGo">Send</button></div>';
     const go = ()=>{ const v = (document.getElementById("invSyncKey").value||"").trim(); if(!v) return; invDevKeySet(v); invSyncErr = null; invSyncNoteRender(); invSync(true); };
     document.getElementById("invSyncKeyGo").onclick = go;
+    addEye(document.getElementById("invSyncKey"));
     document.getElementById("invSyncKey").onkeydown = e=>{ if(e.key === "Enter") go(); };
     return;
   }
@@ -13910,10 +13968,20 @@ function rkKeywordTable(name){
   for(const [id,keys] of RK_ROUTE){ if(keys.some(k=> rkKwRe(k).test(s))) return id; }
   return "";
 }
+/* v155.3: one lookup for a learned table. The NAME key first (what typing
+   uses), then the PLU key (what voice adds when it resolves a PLU). They used
+   to be read separately, so voice and typing could file the same item to
+   different tables (Kale -> Citrus by voice, Wet Case typed). */
+function rkTaught(name, plu){
+  const r = rkRoutes();
+  const vn = r[rkRouteKey(name, "")];
+  if(vn) return vn;
+  return String(plu||"").replace(/\D/g,"") ? r[rkRouteKey(name, plu)] : undefined;
+}
 function tableFor(name, plu, tags){
   const sp = rkSpecialTable(name, tags);
   if(sp) return sp;                                     // fixed planogram spot
-  const taught = rkRoutes()[rkRouteKey(name, plu)];
+  const taught = rkTaught(name, plu);
   if(taught === "none") return "none";                 // store doesn't carry it
   if(taught && taught !== "carry") return taught;      // trained to a table
   return rkKeywordTable(name) || "fridge";             // word-boundary keyword match
@@ -13924,7 +13992,7 @@ function tableFor(name, plu, tags){
 function rkTableSure(name, plu, tags){
   const sp = rkSpecialTable(name, tags);
   if(sp) return { table:sp, sure:true };
-  const taught = rkRoutes()[rkRouteKey(name, plu)];
+  const taught = rkTaught(name, plu);
   if(taught === "none") return { table:"none", sure:true };
   if(taught && taught !== "carry") return { table:taught, sure:true };
   const kw = rkKeywordTable(name);
@@ -13947,6 +14015,7 @@ let rkSyncing = false;
 let rkSyncAgain = false;        // v155: a sync was asked for while one was in flight
 let rkGen = 0;                  // v155: bumps on every local edit (rkTouch)
 let rkOffline = false;             // last push failed for a network reason
+let rkAuthErr = null;              // v155.3: last push refused (not approved / no write) -- shown on the dock
 let rkSyncTimer = null;            // debounces auto-sync after edits
 let rkPollTimer = null;            // pulls the shared board while the tab is open
 const rkClosed = {};               // per-table collapse (view-only, not synced)
@@ -14022,7 +14091,10 @@ function rkAddItem(name, table, qty, plu, tags, ec, ecEnd){
   qty = String(qty||"").trim();
   tags = Array.isArray(tags) ? tags : [];
   // board-wide dedup: update the existing row instead of duplicating it
-  const dup = rkState.items.find(x => x.table === table && rkDupKey(x.name) === rkDupKey(name) && rkTagKey(x.tags) === rkTagKey(tags));
+  // v155.3: an endcap row and the plain table row are different places (Vine
+  // tomatoes on the Tomato endcap AND on the Tomato table) -- never merged.
+  const dup = rkState.items.find(x => x.table === table && rkDupKey(x.name) === rkDupKey(name) && rkTagKey(x.tags) === rkTagKey(tags) &&
+    !!x.ec === !!ec && (!ec || ecEnd === undefined || (x.ecEnd||"") === (ecEnd||"")));
   if(dup){
     if(qty) dup.qty = qty;
     if(plu) dup.plu = String(plu);
@@ -14815,7 +14887,12 @@ function rkPickTable(id, end){
   if(rkPending){
     const p = rkPending; rkPending = null;
     const table = RK_BY_ID[id] ? id : "fridge";
-    try{ rkRoutesSet(rkRouteKey(p.name, p.plu||""), table); }catch(e){}   // teach the TABLE (endcaps rotate weekly)
+    // v155.3: learn only a plain table pick -- never a pod, Case Lots or an
+    // endcap (H/W): those change weekly and taught the wrong home (Kale -> Citrus).
+    // Learned under the name AND the PLU so voice and typing agree.
+    if(!end && RK_BY_ID[table] && (RK_BY_ID[table].kind === "run" || RK_BY_ID[table].kind === "fridge")){
+      try{ rkRoutesSet(rkRouteKey(p.name, ""), table); if(String(p.plu||"").replace(/\D/g,"")) rkRoutesSet(rkRouteKey(p.name, p.plu), table); }catch(e){}
+    }
     const it = end ? rkAddItem(p.name, table, p.qty||"", p.plu||"", p.tags||[], true, end)
                    : rkAddItem(p.name, table, p.qty||"", p.plu||"", p.tags||[]);
     if(it){ toast("Filed \u201C"+p.name+"\u201D \u2192 "+rkWhereLabel(table, end)); if(p.heard) rkUpgradeOnline(p.heard, it.id); }
@@ -14960,9 +15037,9 @@ function renderRestock(){
           ? '<div class="rk-sy rk-pass" onclick="rkPassOpen()" title="Pass to\u2026" role="button" aria-label="Pass to">'+
               '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 4 20 9 15 14"/><path d="M20 9H9a5 5 0 0 0-5 5v3"/></svg>'+
               '<span class="rk-lab">Pass '+rkSel.size+'</span></div>'
-          : '<div class="rk-sy" onclick="rkSync(true)" style="cursor:pointer" title="Tap to sync now">'+
+          : '<div class="rk-sy'+((rkDirty && rkAuthErr)?' rk-refused':'')+'" onclick="rkSync(true)" style="cursor:pointer" title="'+esc((rkDirty && rkAuthErr) ? ((authMessage(rkAuthErr)||"Not allowed")+" \u2014 tap to try again") : "Tap to sync now")+'">'+
           (rkDirty
-            ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span class="rk-lab">'+(rkOffline?'Offline':'Saving\u2026')+'</span>'
+            ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span class="rk-lab">'+(rkOffline?'Offline':(rkAuthErr?'Not shared':'Saving\u2026'))+'</span>'
             : '<svg viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"/></svg>'+(rkState.updatedAt?rkStampHtml(rkState.updatedAt):'<span class="rk-lab">Nothing yet</span>'))+
         '</div>');
     } else { _tb.style.display = "none"; _tb.innerHTML = ""; }
@@ -15100,6 +15177,7 @@ function rkDock(){
   } else {
     if(btn) btn.classList.remove("rk-spin");
     if(rkDirty && rkOffline){ title.textContent = "Waiting for signal"; sub.textContent = "Saved here \u2014 syncs when you're back online"; }
+    else if(rkDirty && rkAuthErr){ title.textContent = "Not shared yet"; sub.textContent = (authMessage(rkAuthErr) || "This phone can't share changes yet") + " \u2014 retrying"; }
     else if(rkDirty){ title.textContent = "Saving\u2026"; sub.textContent = "Sharing with the floor automatically"; }
     else if(rkState.updatedAt){
       title.textContent = "All synced";
@@ -15144,7 +15222,7 @@ async function rkSync(manual){
         rkState = d.state; rkApplyTombs(); rkSave(); rkProbeServer("sync");
         rkDirty = false;
       }
-      rkOffline = false; rkFailSince = 0;
+      rkOffline = false; rkFailSince = 0; rkAuthErr = null;
     } else {
       rkSyncFail(new Error((d && d.error) || "no reply"));
     }
@@ -15152,8 +15230,12 @@ async function rkSync(manual){
   }catch(err){
     rkSyncFail(err);
     // Auth problems are worth surfacing; a dropped signal just waits and retries.
-    if(err && err.auth){ rkOffline = false; if(manual) toast(authMessage(err)); }
-    else { rkOffline = true; }        // keep rkDirty true so it sends later
+    if(err && err.auth){
+      rkOffline = false; rkAuthErr = err; if(manual) toast(authMessage(err));
+      // v155.3: log a refused save at once (it used to sit on "Saving…" with no trace)
+      probeLog("RKSYNC", "refused", (err.code || "") + " | " + String(err.message || "").slice(0,80) + " | " + (rkState.items||[]).length + " items", err.code || "auth");
+    }
+    else { rkOffline = true; rkAuthErr = null; }        // keep rkDirty true so it sends later
   }finally{
     rkSyncing = false; renderRestock();
     if(rkSyncAgain){ rkSyncAgain = false; rkAutoSync(); }
@@ -15232,6 +15314,19 @@ function rkSyncFail(err){
       " | online " + (navigator.onLine ? "yes" : "no") + " | " + (rkState.items||[]).length + " items", rkFailWhy);
   }
 }
+/* v155.3: anything waiting to go up is re-sent every 30 s (and when the app
+   comes back to the front / the signal returns). Before, a refused or failed
+   restock save only retried on the NEXT edit, so a phone could sit on
+   "Saving…" for good -- and it never pulled anyone else's changes meanwhile. */
+function syncRetryUnsent(){
+  if(!navigator.onLine || !proxyUrl()) return;
+  try{ if(rkDirty && !rkSyncing) rkSync(false); }catch(e){}
+  try{ if(typeof hoDirty !== "undefined" && hoDirty && !hoSyncing) hoSync(false); }catch(e){}
+  try{ if(typeof pgDirty !== "undefined" && pgDirty && !pgSyncing) pgSync(false); }catch(e){}
+}
+setInterval(()=>{ if(!document.hidden) syncRetryUnsent(); }, 30000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) setTimeout(syncRetryUnsent, 1500); });
+window.addEventListener("online", ()=>setTimeout(syncRetryUnsent, 1500));
 /* Poll the shared board only while the Restock tab is open and visible. */
 function rkStartPoll(){
   rkStopPoll();
@@ -15490,12 +15585,39 @@ async function rkRoutesFlush(){
   if(!proxyUrl() || !navigator.onLine) return;
   const set = rkPendingRoutes; rkPendingRoutes = {};
   if(!Object.keys(set).length) return;
-  try{ const d = await callProxy({ action:"routesSync", set }); if(d && d.ok && d.routes){ localStorage.setItem(KEY_RK_ROUTES, JSON.stringify(d.routes)); } }
+  // v155.3: merge (Sheet's copy wins, unsent changes stay) instead of replacing the whole map
+  try{ const d = await callProxy({ action:"routesSync", set }); if(d && d.ok && d.routes){ localStorage.setItem(KEY_RK_ROUTES, JSON.stringify(Object.assign({}, rkRoutes(), d.routes, rkPendingRoutes))); } }
   catch(e){ Object.assign(rkPendingRoutes, set); }
 }
 async function rkRoutesPull(){
   if(!proxyUrl() || !navigator.onLine) return;
-  try{ const d = await callProxy({ action:"routesGet" }); if(d && d.ok && d.routes){ localStorage.setItem(KEY_RK_ROUTES, JSON.stringify(Object.assign({}, d.routes, rkRoutes()))); } }catch(e){}
+  // v155.3: the Sheet's copy wins (every local change is sent there); only
+  // changes not sent yet stay. It used to be the other way round, so a fix
+  // made on one phone never reached a phone that had the old value.
+  try{ const d = await callProxy({ action:"routesGet" }); if(d && d.ok && d.routes){ localStorage.setItem(KEY_RK_ROUTES, JSON.stringify(Object.assign({}, rkRoutes(), d.routes, rkPendingRoutes))); rkRoutesFix(); } }catch(e){}
+}
+/* v155.3 one-time clean-up (per phone): forget learned pods / Case Lots (never
+   a home), and the Kale -> Citrus learned from an endcap pick. Cleared values
+   are sent to the Sheet, so every phone gets them on its next pull. */
+const KEY_RK_ROUTEFIX = "label_rk_routefix_v1";
+function rkRoutesFix(){
+  try{
+    if(localStorage.getItem(KEY_RK_ROUTEFIX)) return;
+    const r = rkRoutes();
+    const nameOf = k=>{
+      if(k.indexOf("n:") === 0) return k.slice(2);
+      const p = k.replace(/^plu:/, "");
+      const d = (typeof dbPluMap === "function" && dbPluMap()[p]) || DEFAULT_PLU.find(x=>x.plu === p);
+      return d ? String(d.name || "") : "";
+    };
+    let n = 0;
+    Object.keys(r).forEach(k=>{
+      const v = r[k];
+      if(v === "pod1" || v === "pod2" || v === "lots" || (v === "citrus" && /\bkale\b/i.test(nameOf(k)))){ rkRoutesSet(k, ""); n++; }
+    });
+    localStorage.setItem(KEY_RK_ROUTEFIX, String(Date.now()));
+    if(n) queueError("RKROUTES cleared " + n + " learned pod/lots/endcap homes");
+  }catch(e){}
 }
 let rkTrItems = [];
 let rkTrIdx = 0;

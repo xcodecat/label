@@ -10,7 +10,7 @@
    went on serving the first index.html it ever saw — every update invisible
    until you cleared site data. The comment next to the fetch handler said the
    shell "barely changes", which was wrong the day it was written. */
-const CACHE = "catcaddy-v155.2-2026-11-30";
+const CACHE = "catcaddy-v155.3-2026-12-05";
 const SHELL = [
   "./",
   "./index.html",

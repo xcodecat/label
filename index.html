@@ -2311,12 +2311,208 @@
   .pg-shortbadge.over{background:color-mix(in srgb,#E08A3B 15%,transparent);color:#E08A3B}
   .pg-shortdet{display:none;margin-top:8px;font-size:12.5px;color:var(--muted);line-height:1.45}
   .pg-shortrow.open .pg-shortdet{display:block}
+  /* ================= v155.5: COMPUTER LAYOUT =================
+     Computers only (body.pc = isComputer() and a window at least 900px wide,
+     never an invoice-key session). Phones never get body.pc, so nothing below
+     reaches them. Top bar + side menu are STICKY, not fixed: the self-updater
+     treats a fixed element over 25% of the screen as an open sheet. */
+  .pc-top,.pc-side,.pc-head{display:none}
+  body:not(.pc) .pc-only{display:none !important}
+  body.pc{padding-bottom:0;--hdr:56px}
+  body.pc #appWrap{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:56px auto;min-height:100vh}
+  body.pc #appWrap>header,body.pc #nav{display:none}
+  body.pc .pc-top{display:flex;grid-column:1/-1;grid-row:1;position:sticky;top:0;z-index:40;height:56px;align-items:center;gap:14px;
+    padding:0 18px 0 16px;background:var(--ink);border-bottom:1px solid var(--line)}
+  body.pc .pc-side{display:flex;flex-direction:column;grid-column:1;grid-row:2;position:sticky;top:56px;align-self:start;
+    height:calc(100vh - 56px);overflow-y:auto;padding:14px 10px 12px;border-right:1px solid var(--line);background:var(--ink)}
+  body.pc main{grid-column:2;grid-row:2;max-width:none;margin:0;padding:22px 32px 48px;min-width:0}
+  body.pc .view{max-width:760px}
+  body.pc #view-restock,body.pc #view-order,body.pc #view-analytics{max-width:1320px}
+  .pc-logo{display:flex;align-items:center;border:0;background:none;color:inherit;cursor:pointer;padding:6px 4px;width:200px;flex:none}
+  .pc-search{position:relative;flex:1;max-width:520px}
+  .pc-search input{width:100%;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--paper);
+    padding:0 64px 0 36px;font-size:14px;font-family:var(--sans)}
+  .pc-search input:focus{outline:none;border-color:var(--muted)}
+  body.light .pc-search input:focus{border-color:var(--accent)}
+  .pc-search>svg{position:absolute;left:11px;top:11px;width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:2}
+  .pc-search kbd{position:absolute;right:9px;top:9px;font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--line);
+    border-radius:6px;padding:2px 6px;background:var(--ink)}
+  .pc-res{display:none;position:absolute;left:0;right:0;top:44px;background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 12px 32px rgba(0,0,0,.35);max-height:60vh;overflow-y:auto;padding:6px;z-index:50}
+  .pc-res.show{display:block}
+  .pc-res h4{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--muted);font-weight:600;margin:8px 8px 4px;text-transform:uppercase}
+  .pc-res button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;color:var(--paper);text-align:left;
+    padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px;font-family:var(--sans)}
+  .pc-res button:hover,.pc-res button.sel{background:var(--surface-2)}
+  .pc-res button small{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .pc-res .none{padding:10px;color:var(--muted);font-size:13px}
+  .pc-sync{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);white-space:nowrap}
+  .pc-sync i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+  .pc-sync.off i{background:#E0A43B}
+  .pc-bell{position:relative;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--paper);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;flex:none}
+  .pc-bell svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .pc-bell b{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--laser);color:#fff;
+    font-size:11px;font-family:var(--mono);display:none;align-items:center;justify-content:center;padding:0 4px}
+  .pc-bell b.on{display:flex}
+  .pc-user{display:flex;align-items:center;gap:9px;flex:none}
+  .pc-av{width:32px;height:32px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-weight:700}
+  .pc-user div{display:flex;flex-direction:column;line-height:1.2}
+  .pc-user b{font-size:13px}
+  .pc-user small{font-size:11px;color:var(--muted)}
+  .pc-out{height:34px;border-radius:9px;border:1px solid var(--line);background:none;color:var(--paper);padding:0 12px;cursor:pointer;font-size:13px;flex:none}
+  .pc-out:hover,.pc-bell:hover{background:var(--surface-2)}
+  .pc-grp{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin:14px 10px 6px}
+  .pc-grp:first-child{margin-top:2px}
+  .pc-nav{display:flex;align-items:center;gap:10px;width:100%;height:38px;border:0;border-radius:9px;background:none;color:var(--paper-dim);
+    padding:0 10px;cursor:pointer;font-size:14px;font-family:var(--sans);text-align:left}
+  .pc-nav svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.85}
+  .pc-nav:hover{background:var(--surface)}
+  .pc-nav.on{background:var(--surface-2);color:var(--paper);font-weight:650}
+  .pc-nav.on svg{opacity:1;color:var(--laser)}
+  body.light .pc-nav.on svg{color:var(--accent)}
+  .pc-nav em{margin-left:auto;font-style:normal;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .pc-sep{height:1px;background:var(--line);margin:12px 6px}
+  .pc-ver{margin-top:auto;padding:12px 10px 0;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  body.pc .pc-head{display:flex;align-items:flex-start;gap:20px;margin:0 0 18px}
+  .pc-head .pc-ht{flex:1;min-width:0}
+  .pc-crumb{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+  .pc-head h2{font-size:26px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+  .pc-head p{color:var(--muted);font-size:14px;margin-top:5px;max-width:760px;line-height:1.45}
+  .pc-acts{display:flex;gap:8px;flex:none;padding-top:18px}
+  .pc-btn{height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--paper);padding:0 14px;cursor:pointer;
+    font-size:14px;font-family:var(--sans);display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .pc-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .pc-btn:hover{background:var(--surface-2)}
+  .pc-btn.pri{background:var(--laser);border-color:var(--laser);color:#fff}
+  .pc-btn.pri:hover{filter:brightness(1.08)}
+  .pc-btn.live{border-color:var(--ok);color:var(--ok)}
+  /* tiles (invoice + analytics) */
+  .pc-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+  .pc-tile{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px 16px;min-width:0}
+  .pc-tile span{display:block;font-size:12.5px;color:var(--muted)}
+  .pc-tile b{display:block;font-size:26px;font-weight:800;margin:6px 0 3px;font-family:var(--sans);letter-spacing:-.01em}
+  .pc-tile small{display:block;font-size:12px;color:var(--muted)}
+  .pc-tile small.up{color:#E0796B}
+  .pc-tile small.down{color:var(--ok)}
+  body.light .pc-tile small.up{color:#C3301B}
+  /* ---- Invoice: tiles + drop zone + list | detail ---- */
+  body.pc #view-order.active{display:grid;grid-template-columns:300px minmax(0,1fr);column-gap:20px;align-items:start}
+  body.pc #view-order>.pc-tiles,body.pc #view-order>.pc-drop{grid-column:1/-1}
+  body.pc #view-order>.pc-invlist{grid-column:1;grid-row:3/span 3;position:sticky;top:72px;max-height:calc(100vh - 96px);overflow-y:auto}
+  body.pc #view-order>.sticky-bar,body.pc #view-order>.tabpanel{grid-column:2}
+  body.pc #view-order .sticky-bar{top:56px}
+  body.pc #ordStep{display:none !important}
+  .pc-drop{border:1.5px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--muted);font-size:14px;cursor:pointer;margin-bottom:16px;
+    display:flex;align-items:center;justify-content:center;gap:10px}
+  .pc-drop svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .pc-drop:hover,.pc-drop.over{border-color:var(--laser);color:var(--paper);background:color-mix(in srgb,var(--laser) 7%,transparent)}
+  body.light .pc-drop:hover,body.light .pc-drop.over{border-color:var(--accent);background:#EEF5FD}
+  .pc-invday{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin:12px 4px 6px}
+  .pc-invday:first-child{margin-top:0}
+  .pc-inv{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;margin-bottom:7px;
+    cursor:pointer;color:var(--paper);font-family:var(--sans)}
+  .pc-inv:hover{border-color:var(--muted)}
+  .pc-inv.on{border-color:var(--laser);box-shadow:inset 3px 0 0 var(--laser)}
+  body.light .pc-inv.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+  .pc-inv b{font-family:var(--mono);font-size:14px}
+  .pc-inv small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+  .pc-inv i{font-style:normal;color:#E0A43B;font-size:12px;margin-left:6px}
+  .pc-invnone{color:var(--muted);font-size:13px;padding:8px 4px}
+  /* ---- Restock: add bar on top, filters, 3 columns ---- */
+  body.pc #view-restock.active{display:flex;flex-direction:column}
+  body.pc #view-restock .rk-fabwrap{order:1;position:static;display:flex;flex-direction:row;align-items:center;gap:10px;margin:0 0 12px;left:auto;right:auto;bottom:auto;
+    pointer-events:auto;z-index:auto}
+  body.pc #view-restock #rkTopbar{order:2;position:static;display:grid !important}
+  body.pc #view-restock .rk-tables{order:3;display:block;columns:3 300px;column-gap:14px;padding-bottom:20px}
+  body.pc #view-restock .rk-card{break-inside:avoid;margin-bottom:14px}
+  body.pc .rk-micfab{width:auto;height:46px;border-radius:12px;padding:0 14px;margin:0;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--paper)}
+  body.pc .rk-micfab .pc-only{display:inline}
+  body.pc .rk-addbar,body.pc .rk-addbar:not(.open){flex:1;width:auto;height:46px;border-radius:12px;background:var(--surface);border-color:var(--line);
+    box-shadow:none;transition:none;align-self:auto}
+  body.pc .rk-addbar.rk-offline{border-color:#E0A43B}
+  body.pc .rk-addbar .rk-fab,body.pc .rk-addbar .rk-abcount{display:none !important}
+  body.pc .rk-addbar .rk-abinner{display:flex;padding-right:6px}
+  body.pc .rk-go{width:auto;height:34px;border-radius:9px;padding:0 16px;background:var(--laser);font-size:14px;font-weight:650;gap:6px;display:flex;align-items:center}
+  body.pc .rk-go .pc-only{display:inline}
+  body.pc .rk-pcwhere{display:block;flex:none;font-size:13px;color:var(--muted);margin:0 10px 0 2px;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+  body.pc .rk-qghost{width:64px}
+  body.pc .rk-scrim{display:none !important}
+  body.pc .rk-tsheet{top:150px;bottom:auto;right:auto;left:290px}
+  html.rk-typing body.pc #rkTopbar{display:grid !important}
+  body.pc .rk-heard{display:none}
+  /* ---- Analytics ---- */
+  .an-gate{max-width:420px;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:22px}
+  .an-gate h3{font-size:18px;margin-bottom:6px}
+  .an-gate p{color:var(--muted);font-size:14px;line-height:1.45;margin-bottom:14px}
+  .an-gate .an-row{display:flex;gap:8px;align-items:center}
+  .an-gate .an-pw{position:relative;flex:1}
+  .an-gate input{width:100%;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--ink);color:var(--paper);padding:0 44px 0 12px;font-size:15px}
+  .an-gate .an-msg{margin-top:10px;font-size:13px;color:#E0796B;min-height:18px}
+  body.light .an-gate .an-msg{color:#C3301B}
+  .an-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+  .an-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .an-seg button{border:0;background:var(--surface);color:var(--muted);height:34px;padding:0 14px;cursor:pointer;font-size:13.5px;font-family:var(--sans)}
+  .an-seg button+button{border-left:1px solid var(--line)}
+  .an-seg button.on{background:var(--surface-2);color:var(--paper);font-weight:650}
+  .an-note{font-size:12.5px;color:var(--muted)}
+  .an-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+  .an-card{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:16px;min-width:0}
+  .an-card h3{font-size:15px;font-weight:700}
+  .an-card .sub{font-size:12.5px;color:var(--muted);margin:3px 0 10px}
+  .an-legend{display:flex;gap:14px;font-size:12.5px;color:var(--paper-dim);margin-bottom:6px;flex-wrap:wrap}
+  .an-legend span{display:inline-flex;align-items:center;gap:6px}
+  .an-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .an-legend i.ln{height:0;border-top:2px dashed var(--paper-dim);border-radius:0;width:14px}
+  .an-chart{width:100%;height:auto;display:block;overflow:visible}
+  .an-chart text{fill:var(--muted);font-size:11px;font-family:var(--sans)}
+  .an-chart .grid{stroke:var(--line);stroke-width:1}
+  .an-chart .avg{stroke:var(--paper-dim);stroke-width:2;fill:none;stroke-dasharray:5 4}
+  .an-chart .gap{fill:none;stroke:var(--line);stroke-dasharray:3 3}
+  .an-chart .hit{fill:transparent}
+  .an-chart .hit:hover{fill:color-mix(in srgb,var(--paper) 6%,transparent)}
+  .an-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:150px;margin-top:8px}
+  .an-wd div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+  .an-wd i{display:block;width:70%;max-width:34px;border-radius:4px 4px 0 0;background:var(--muted);min-height:2px}
+  .an-wd .pk i{background:var(--laser)}
+  .an-wd b{font-size:12px;font-family:var(--mono);font-weight:600}
+  .an-wd span{font-size:11.5px;color:var(--muted)}
+  .an-peak{font-size:13px;color:var(--paper-dim);margin-top:10px}
+  .an-tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+  .an-tbl th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  .an-tbl td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .an-tbl td.n{font-family:var(--mono);white-space:nowrap}
+  .an-tbl tr.it{cursor:pointer}
+  .an-tbl tr.it:hover td{background:color-mix(in srgb,var(--paper) 4%,transparent)}
+  .an-tbl .nm b{display:block;font-weight:650}
+  .an-tbl .nm small{color:var(--muted);font-size:12px}
+  .an-sug{display:inline-block;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+  .an-sug.less{background:color-mix(in srgb,var(--laser) 16%,transparent);color:#E0796B}
+  .an-sug.watch{background:color-mix(in srgb,#E0A43B 16%,transparent);color:#E0A43B}
+  .an-sug.fine{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+  body.light .an-sug.less{color:#C3301B}
+  body.light .an-sug.watch{color:#9A6B0A}
+  .an-why{display:block;font-size:12px;color:var(--muted);margin-top:4px;max-width:300px}
+  .an-hist td{background:var(--ink);font-size:12.5px}
+  .an-hist table{border-collapse:collapse;width:100%}
+  .an-hist th,.an-hist td td{padding:4px 6px;font-family:var(--mono);font-size:11.5px;text-align:right;border:0;background:none}
+  .an-hist th:first-child,.an-hist td td:first-child{text-align:left;font-family:var(--sans)}
+  .an-foot{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.5}
+  .an-spark{display:block}
+  .an-spark path{fill:none;stroke:var(--paper-dim);stroke-width:1.6}
+  .an-spark circle{fill:var(--paper)}
+  .an-empty{color:var(--muted);font-size:14px;padding:18px 0}
+  @media (max-width:1180px){ body.pc .pc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))} body.pc .an-grid{grid-template-columns:1fr} }
+  .rk-pcwhere{display:none}
+  body.pc #view-order>.pc-only{display:block}
+  body.pc #view-order>.pc-tiles.pc-only{display:grid}
+  body.pc #view-order>.pc-drop.pc-only{display:flex}
 </style>
   <!-- The ?v is not decoration. A service worker caches manifest.json, and if an
        older one is still alive it hands Chrome the OLD manifest — no id, still
        called "Label" — so Chrome keeps recognising the app it already has. A
        different URL is a different cache entry, so this one cannot be stale. -->
-  <link rel="manifest" href="./manifest.json?v=155.4">
+  <link rel="manifest" href="./manifest.json?v=155.5">
   <meta name="theme-color" content="#14171A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2354,6 +2550,18 @@
 <div class="lockline" id="lockLine"></div>
 
 <div id="appWrap" class="hidden-until-open">
+<!-- v155.5: computer layout (body.pc only) -->
+<div class="pc-top" id="pcTop">
+  <button class="pc-logo" id="pcLogo" type="button" aria-label="CatCaddy home"><h1 class="wordmark"><span class="stripes" aria-hidden="true"></span><span class="w1">Cat</span><span class="w2">Caddy</span></h1></button>
+  <div class="pc-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+    <input id="pcQ" type="search" placeholder="Search items, PLUs, barcodes, invoice #" autocomplete="off" aria-label="Search everything"><kbd>Ctrl K</kbd>
+    <div class="pc-res" id="pcRes"></div></div>
+  <span class="pc-sync" id="pcSync"><i></i>Connecting…</span>
+  <button class="pc-bell" id="pcBell" type="button" aria-label="Handoff notes"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><b id="pcBellN"></b></button>
+  <div class="pc-user"><span class="pc-av" id="pcAv">C</span><div><b id="pcWho">This computer</b><small>Work computer &middot; approved</small></div></div>
+  <button class="pc-out" id="pcOut" type="button">Sign out</button>
+</div>
+<aside class="pc-side" id="pcSide" aria-label="Menu"></aside>
 <header>
   <div class="htop">
     <div class="htop-left">
@@ -2397,6 +2605,7 @@
 </header>
 
 <main>
+  <div class="pc-head" id="pcHead"></div>
   <!-- ============ SCAN VIEW ============ -->
 
   <!-- ============ SCANNER (overlay, opened from anywhere) ============ -->
@@ -2596,6 +2805,9 @@
 
   <!-- ============ ORDER VIEW ============ -->
   <section id="view-order" class="view">
+    <div class="pc-tiles pc-only" id="pcInvTiles"></div>
+    <div class="pc-drop pc-only" id="pcInvDrop" role="button" tabindex="0"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Drop a supplier PDF here or click to choose a file</span></div>
+    <div class="pc-invlist pc-only" id="pcInvList"></div>
     <div class="sticky-bar">
       <div class="sales-head">
         <input id="ordSearch" placeholder="Was it shorted? Search an item…" autocomplete="off">
@@ -2801,6 +3013,11 @@
   </datalist>
 
   <!-- ============ PRODUCT VIEW ============ -->
+  <!-- ============ v155.5: ANALYTICS (computers only) ============ -->
+  <section id="view-analytics" class="view">
+    <div id="anBody"></div>
+  </section>
+
   <section id="view-product" class="view">
     <div class="sticky-bar">
       <div class="sales-head">
@@ -2903,7 +3120,7 @@
     <!-- FAB stack, bottom-right for thumb reach: voice on top, search below -->
     <div class="rk-fabwrap">
       <button class="rk-micfab" id="rkMic" type="button" aria-label="Say an item, tap to stop">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg><span class="pc-only">Voice add</span>
       </button>
 
       <div class="rk-addbar" id="rkAddbar">
@@ -2915,11 +3132,12 @@
             <svg class="rk-plusicon" id="rkPlusIcon" viewBox="0 0 24 24"><line x1="12" y1="6" x2="12" y2="18"/><line x1="6" y1="12" x2="18" y2="12"/></svg>
             <span class="rk-plusglyph" id="rkPlusGlyph"></span>
           </button>
+          <span class="rk-pcwhere" id="rkPcWhere"></span>
           <input id="rkTin" class="rk-tin" placeholder="Type or say an item…" autocomplete="off" enterkeyhint="done">
           <button class="rk-clr" id="rkClr" type="button" aria-label="Clear">&#10005;</button>
           <span class="rk-idiv2"></span>
           <input id="rkQty" class="rk-qghost" placeholder="#" autocomplete="off" inputmode="numeric" enterkeyhint="done">
-          <button class="rk-go" id="rkGo" type="button" onclick="rkAddManual()" aria-label="Add / update"><svg viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"/></svg></button>
+          <button class="rk-go" id="rkGo" type="button" onclick="rkAddManual()" aria-label="Add / update"><svg viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"/></svg><span class="pc-only">Add</span></button>
         </div>
       </div>
     </div>
@@ -4471,6 +4689,7 @@ function setSection(s){
 
 function showView(name){
   if(document.body.classList.contains("invkey") && name !== "order") name = "order";   // v155.1: invoice key sees invoices only
+  if(name === "analytics" && !(typeof pcOn === "function" && pcOn())) name = "order";  // v155.5: computers only
   // Bring the header pill + bottom nav in line with the view being opened.
   // Settings has no section, so it leaves the current one highlighted.
   const sec = VIEW_SECTION[name];
@@ -4528,6 +4747,8 @@ function showView(name){
     const _md = document.getElementById("micDbgToggle"); if(_md) _md.checked = micDbgOn();
     const _tb2 = document.getElementById("rkTopbarToggle"); if(_tb2) _tb2.checked = rkTopbarOn();
   }
+  if(name==="analytics") renderAnalytics();                       // v155.5
+  try{ pcRenderHead(name); if(pcOn()) scrollTo(0,0); }catch(e){}  // v155.5: page header + side menu
 }
 
 /* ================= csv helper ================= */
@@ -5111,6 +5332,7 @@ function idleTooLong(){
 }
 function lockNow(msg){
   localStorage.removeItem(KEY_SEEN);
+  try{ sessionStorage.removeItem("cc_apw_v1"); }catch(e){}   // v155.5: the analytics unlock goes with the login
   showLock(msg || "");
 }
 
@@ -5153,6 +5375,7 @@ async function openApp(){
   l.classList.remove("checking", "spinning", "big");
   document.getElementById("appWrap").classList.remove("hidden-until-open");
   document.body.style.overflow = "";
+  try{ pcApply(); }catch(e){}                       // v155.5: computer layout
 }
 
 function showLock(msg, bad, keepGreet){
@@ -5815,6 +6038,7 @@ async function invKeyCheck(key, ms){
 function invKeyEnter(){
   const ik = invKeyGet(); if(!ik) return;
   document.body.classList.add("invkey");
+  try{ pcApply(); }catch(e){}                       // v155.5: key sessions keep the Invoice-only screen
   const bar = document.getElementById("invKeyBar"); if(bar) bar.hidden = false;
   const who = document.getElementById("invKeyWho"); if(who) who.textContent = ik.name || "";
   try{ setSection("inv"); showView("order"); }catch(e){}
@@ -5868,6 +6092,7 @@ async function callProxy(payload, opts){
     clearTimeout(timer);
   }
   const d = await r.json();
+  try{ _pcLastOk = Date.now(); }catch(e){}   // v155.5: "Synced · time" on a computer (the Sheet answered)
   if(d && d.ok === false && d.code){
     // PENDING / SECRET / NOSECRET are all "not allowed", not "failed" — the
     // difference decides whether the caller retries or gives up.
@@ -7600,7 +7825,7 @@ let rec = null, micOn = false, heardText = "";
 let micMode = "scrap";
 /* Single source of truth for the build number. Bump on EVERY change so the
    About screen always tells the user whether they're on the latest. */
-const APP_VERSION = "v155.4";
+const APP_VERSION = "v155.5";
 /* ---- tap vs hold ----
    A produce room is loud, so the short press stays exactly as it was: one
    burst, one commit, nothing running while a forklift goes past. Holding is
@@ -11258,7 +11483,12 @@ function dayNice(ymd){
 }
 function newestDay(){ const all=orders(); if(!all.length) return null; return all.map(invDay).sort().pop(); }
 // invoices filed under a local day, oldest-uploaded first (natural reading order)
-function invoicesOfDay(day){ return orders().filter(x=>invDay(x)===day).sort((a,b)=>maxTs(a)-maxTs(b)); }
+function invoicesOfDay(day){
+  let l = orders().filter(x=>invDay(x)===day).sort((a,b)=>maxTs(a)-maxTs(b));
+  // v155.5: a computer shows the one invoice picked in the left list
+  if(typeof pcInvSel !== "undefined" && pcInvSel && document.body.classList.contains("pc") && l.some(x=>x.inv === pcInvSel)) l = l.filter(x=>x.inv === pcInvSel);
+  return l;
+}
 // every page of a kind across the day's invoices, each tagged with its invoice key
 function dayPages(day, kind){
   const out=[];
@@ -11335,12 +11565,16 @@ const pdfPick = document.createElement("input");
 pdfPick.type = "file"; pdfPick.accept = "application/pdf,.pdf";
 pdfPick.addEventListener("change", e=>{
   const f = e.target.files && e.target.files[0];
+  if(f) pdfTakeFile(f);
+});
+/* v155.5: one way in for a chosen OR dropped PDF (computer drop zone) */
+function pdfTakeFile(f){
   if(!f) return;
   if(!/pdf$/i.test(f.type || "") && !/\.pdf$/i.test(f.name || "")) return toast("That isn't a PDF");
   if(f.size > PDF_MAX_BYTES) return toast("That PDF is over 10 MB \u2014 too big to send");
   if(!aiReady()) return;
   pdfLocalUpload(f);                     // v154: the PDF's own text first; Gemini only as fallback
-});
+}
 document.getElementById("apPdf").addEventListener("click", ()=>{
   if(!aiReady()) return;
   closeAddPage(); pdfPick.value = ""; pdfPick.click();
@@ -12599,7 +12833,14 @@ function stepTo(delta){   // -1 = older, +1 = newer
   activeDay = days[idx];
   renderOrder();
 }
+/* v155.5: on a computer the right pane shows ONE invoice (pcInvSel) and the
+   left pane lists them all; phones still see the whole day merged. */
 function renderOrder(){
+  try{ if(pcOn()) pcInvPick(); }catch(e){}
+  renderOrder0();
+  try{ if(pcOn()) pcInvRender(); }catch(e){}
+}
+function renderOrder0(){
   const all = orders();
   const body = document.getElementById("ordBody");
   if(!all.length){
@@ -14982,6 +15223,10 @@ const RK_END = { hmr:{ l:"H", name:"HMR end", c:"#E08A3B" }, wet:{ l:"W", name:"
 function rkWhereLabel(table, end){ const t = RK_BY_ID[table]; return (t ? t.name : table) + (end && RK_END[end] ? " \u00b7 " + RK_END[end].name : ""); }
 let rkPending = null;   // a voice/typed item staged, waiting for the user to pick a table
 function rkReflectTarget(preview){
+  rkReflectTarget0(preview);
+  try{ pcRkWhere(preview); }catch(e){}   // v155.5: computer add bar names the table
+}
+function rkReflectTarget0(preview){
   const plus = document.getElementById("rkPlus"); if(!plus) return;
   const glyph = document.getElementById("rkPlusGlyph");
   const sel = document.getElementById("rkSel");
@@ -15070,6 +15315,13 @@ function rkOpenBar(skipFocus){
   const tin=document.getElementById("rkTin"); if(tin && !skipFocus){ tin.focus(); setTimeout(function(){ tin.focus(); }, 260); }
 }
 function rkCloseBar(){
+  rkCloseBar0();
+  if(typeof pcOn === "function" && pcOn()){   // v155.5: the computer add bar never rolls up
+    const bar=document.getElementById("rkAddbar"); if(bar) bar.classList.add("open");
+    document.documentElement.classList.remove("rk-typing");
+  }
+}
+function rkCloseBar0(){
   const bar=document.getElementById("rkAddbar"); if(bar) bar.classList.remove("open");
   const sc=document.getElementById("rkScrim"); if(sc) sc.classList.remove("show");
   document.documentElement.classList.remove("rk-typing");
@@ -15176,7 +15428,7 @@ function renderRestock(){
   const claimed = items.filter(x=>x.claimId).length;
   const _tb = document.getElementById("rkTopbar");
   if(_tb){
-    if(rkTopbarOn() || rkSel){                 // v153: selecting shows the bar even if counters are off
+    if(rkTopbarOn() || rkSel || (typeof pcOn === "function" && pcOn())){   // v153: selecting shows the bar even if counters are off; v155.5: always on a computer
       _tb.style.display = "";
       const _un = items.filter(x=>!x.claimId).length;
       const _mineN = items.filter(x=>rkIsMine(x, me)).length;
@@ -18446,6 +18698,526 @@ document.addEventListener("visibilitychange", ()=>{
 });
 window.addEventListener("online", ()=>{ if(invDirty) invSync(false); });
 setInterval(()=>{ if(!document.hidden) dbAutoRefresh(false); }, 90000);
+
+
+/* ================= v155.5: COMPUTER LAYOUT =================
+   Computers only: body.pc when isComputer() (mouse, no touch) and the window
+   is at least 900px wide, and never in an invoice-key session (key sessions
+   keep their Invoice-only screen). Phones never get body.pc, so they are
+   exactly as before. Top bar (logo, search, synced, bell, user + Sign out),
+   grouped side menu, and a header on every page (breadcrumb, title, one line
+   on what the page is for, its buttons top-right). */
+const PC_MIN_W = 900;
+var _pcLastOk = 0;                                  // last good answer from the Sheet (callProxy)
+function pcOn(){ return document.body.classList.contains("pc"); }
+function pcWanted(){ return isComputer() && innerWidth >= PC_MIN_W && !document.body.classList.contains("invkey"); }
+const PC_PAGES = {
+  scrap:     { grp:"Store",     title:"Scrap",         p:"Log what goes to Loop and Flashfood. Lists sync to the Sheet when you save them." },
+  sales:     { grp:"Store",     title:"Sales",         p:"This week's and next week's flyer deals." },
+  list:      { grp:"Store",     title:"Add item",      p:"Look up PLUs and barcodes, and add new items to the shared list." },
+  product:   { grp:"Store",     title:"Info",          p:"Everything CatCaddy knows about an item: codes, brand, size and where it's from." },
+  restock:   { grp:"Floor",     title:"Restock",       p:"What needs filling on the floor. Claim a line so nobody doubles up; tick it when it's out." },
+  picklist:  { grp:"Floor",     title:"Pick list",     p:"Items other departments hand to produce to find or reset." },
+  planogram: { grp:"Floor",     title:"Planogram",     p:"Where everything sits on the floor, table by table." },
+  order:     { grp:"Inventory", title:"Invoices",      p:"Drop the supplier PDF and CatCaddy files the Shipped and Shorted pages and checks them against the printed totals." },
+  claims:    { grp:"Inventory", title:"Claim",         p:"Photos and details for a damaged-goods claim." },
+  analytics: { grp:"Inventory", title:"Scrap analytics", crumb:"Analytics", p:"What went to Loop and Flashfood, week by week, and which items to order less of. Built from the scrap lists and delivered quantities on the invoices." },
+  handoff:   { grp:"",          title:"Handoff notes", p:"Notes passed between shifts." },
+  settings:  { grp:"",          title:"Settings",      p:"This computer's settings." }
+};
+const PC_ICON = {
+  scrap:'<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  sales:'<svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
+  list:'<svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  restock:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>',
+  picklist:'<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><polyline points="3 6 4.5 7.5 7 5"/><polyline points="3 12 4.5 13.5 7 11"/><polyline points="3 18 4.5 19.5 7 17"/></svg>',
+  planogram:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>',
+  order:'<svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/><path d="M8 13h8M8 17h5"/></svg>',
+  claims:'<svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
+  analytics:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  handoff:'<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  settings:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+};
+const PC_MENU = [
+  ["Store",     ["scrap","sales","list"]],
+  ["Floor",     ["restock","picklist","planogram"]],
+  ["Inventory", ["order","claims","analytics"]],
+  ["",          ["handoff","settings"]]
+];
+function pcSideHtml(){
+  return PC_MENU.map(g=>
+    (g[0] ? '<div class="pc-grp">'+g[0]+'</div>' : '<div class="pc-sep"></div>') +
+    g[1].map(v=>'<button type="button" class="pc-nav" data-v="'+v+'">'+(PC_ICON[v]||"")+
+      '<span>'+esc(PC_PAGES[v].crumb || PC_PAGES[v].title).replace("Invoices","Invoice").replace("Handoff notes","Handoff notes")+'</span><em id="pcCnt-'+v+'"></em></button>').join("")
+  ).join("") + '<div class="pc-ver" id="pcVer"></div>';
+}
+function pcApply(){
+  const on = pcWanted();
+  const was = pcOn();
+  document.body.classList.toggle("pc", on);
+  if(on){
+    const side = document.getElementById("pcSide");
+    if(side && !side.dataset.built){ side.innerHTML = pcSideHtml(); side.dataset.built = "1"; }
+    pcUser(); pcSyncRender(); pcBellCopy();
+    const v = document.getElementById("pcVer"); if(v) v.textContent = APP_VERSION + " · Store #0374";
+    const bar = document.getElementById("rkAddbar"); if(bar) bar.classList.add("open");
+    try{ pcRkWhere(); }catch(e){}
+    const cur = document.querySelector(".view.active");
+    pcRenderHead(cur ? cur.id.replace("view-","") : "");
+  } else if(was){
+    const cur = document.querySelector(".view.active");
+    if(cur && cur.id === "view-analytics") showView("order");
+    const bar = document.getElementById("rkAddbar"); if(bar && !document.documentElement.classList.contains("rk-typing")) bar.classList.remove("open");
+  }
+  if(on !== was){
+    try{ if(document.getElementById("view-order").classList.contains("active")) renderOrder(); }catch(e){}
+    try{ if(document.getElementById("view-restock").classList.contains("active")) renderRestock(); }catch(e){}
+  }
+}
+function pcUser(){
+  const nm = (meName() || deviceInfo().name || "This computer").trim();
+  const a = document.getElementById("pcAv"), w = document.getElementById("pcWho");
+  if(a) a.textContent = (nm[0] || "C").toUpperCase();
+  if(w) w.textContent = nm;
+}
+function pcRenderHead(view){
+  const h = document.getElementById("pcHead"); if(!h) return;
+  document.querySelectorAll("#pcSide .pc-nav").forEach(b=>b.classList.toggle("on", b.dataset.v === view));
+  if(!pcOn()) return;
+  const pg = PC_PAGES[view];
+  if(!pg){ h.innerHTML = ""; return; }
+  const crumb = (pg.grp ? pg.grp + " / " : "") + (pg.crumb || pg.title);
+  let acts = "";
+  if(view === "order") acts =
+    '<button type="button" class="pc-btn" onclick="pcInvCal()">'+'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>Calendar</button>'+
+    '<button type="button" class="pc-btn pri" onclick="pcPdfPick()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>PDF +</button>';
+  else if(view === "restock") acts =
+    '<button type="button" class="pc-btn" onclick="pcRkPass()"><svg viewBox="0 0 24 24"><polyline points="15 4 20 9 15 14"/><path d="M20 9H9a5 5 0 0 0-5 5v3"/></svg>Pass to…</button>';
+  else if(view === "analytics" && anPw()) acts =
+    '<button type="button" class="pc-btn" onclick="anLoad(true)"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L23 10"/></svg>Refresh</button>'+
+    '<button type="button" class="pc-btn" onclick="anLock()"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Lock</button>';
+  h.innerHTML = '<div class="pc-ht"><div class="pc-crumb">'+esc(crumb)+'</div><h2>'+esc(pg.title)+'</h2><p>'+esc(pg.p)+'</p></div>' +
+    (acts ? '<div class="pc-acts">'+acts+'</div>' : "");
+}
+/* Synced · time = the last good answer from the Sheet; amber when offline or a
+   board is holding unsent edits. */
+function pcSyncRender(){
+  const s = document.getElementById("pcSync"); if(!s || !pcOn()) return;
+  const unsent = (typeof rkDirty !== "undefined" && rkDirty) || (typeof invDirty !== "undefined" && invDirty) ||
+                 (typeof hoDirty !== "undefined" && hoDirty) || (typeof pgDirty !== "undefined" && pgDirty) ||
+                 (typeof plDirty !== "undefined" && plDirty);
+  let txt, off = false;
+  if(!navigator.onLine){ txt = "Offline"; off = true; }
+  else if(unsent && (!_pcLastOk || Date.now() - _pcLastOk > 60000)){ txt = "Not synced yet"; off = true; }
+  else if(_pcLastOk){ txt = "Synced · " + new Date(_pcLastOk).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}); }
+  else txt = "Connecting…";
+  s.classList.toggle("off", off);
+  s.innerHTML = '<i></i>' + esc(txt);
+}
+setInterval(()=>{ if(pcOn()) pcSyncRender(); }, 5000);
+/* The bell mirrors the handoff badge the phone header already keeps. */
+function pcBellCopy(){
+  const src = document.getElementById("hoNavBadge"), b = document.getElementById("pcBellN");
+  if(!src || !b) return;
+  const n = parseInt(src.textContent, 10) || 0;
+  const shown = n > 0 && getComputedStyle(src).display !== "none";
+  b.textContent = n > 99 ? "99+" : String(n);
+  b.classList.toggle("on", shown);
+  const c = document.getElementById("pcCnt-handoff"); if(c) c.textContent = shown ? String(n) : "";
+}
+try{ new MutationObserver(pcBellCopy).observe(document.getElementById("hoNavBadge"), { childList:true, characterData:true, subtree:true, attributes:true }); }catch(e){}
+/* Sign out: forget this browser's login, analytics unlock and invoice key, then
+   reload -- the lock screen asks for the password again. */
+function pcSignOut(){
+  appConfirm("Sign out of this computer?", "CatCaddy will ask for the password next time.", "Sign out", ()=>{
+    try{ sessionStorage.removeItem(KEY_PCSESS); sessionStorage.removeItem(KEY_APW); }catch(e){}
+    try{ localStorage.removeItem(KEY_UNLOCK); localStorage.removeItem(KEY_SEEN); }catch(e){}
+    try{ invDevKeySet(""); }catch(e){}
+    location.reload();
+  }, { cancelLabel:"Cancel" });
+}
+document.getElementById("pcOut").addEventListener("click", pcSignOut);
+document.getElementById("pcBell").addEventListener("click", ()=> showView("handoff"));
+document.getElementById("pcLogo").addEventListener("click", ()=> showView("restock"));
+document.getElementById("pcSide").addEventListener("click", e=>{
+  const b = e.target.closest(".pc-nav"); if(!b) return;
+  showView(b.dataset.v);
+});
+window.addEventListener("resize", ()=>{ if(pcWanted() !== pcOn()) pcApply(); });
+window.addEventListener("online", pcSyncRender);
+window.addEventListener("offline", pcSyncRender);
+
+/* ---- global search: items, PLUs, barcodes, invoice # (Ctrl K) ---- */
+let _pcResSel = -1, _pcResList = [];
+function pcSearchRun(){
+  const inp = document.getElementById("pcQ"), box = document.getElementById("pcRes");
+  const q = inp.value.trim();
+  if(!q){ box.classList.remove("show"); box.innerHTML = ""; _pcResList = []; return; }
+  const ql = q.toLowerCase(), digits = q.replace(/\D/g, "");
+  const invs = orders().filter(x=>{
+    const k = String(x.inv||"");
+    return (digits.length >= 3 && k.includes(digits)) || k.toLowerCase().includes(ql);
+  }).sort((a,b)=>maxTs(b)-maxTs(a)).slice(0, 5);
+  let items = [];
+  try{ items = searchEntries(ql).slice(0, 8); }catch(e){}
+  _pcResList = [];
+  let html = "";
+  if(items.length){
+    html += '<h4>Items</h4>';
+    items.forEach(it=>{
+      _pcResList.push({ t:"item", v: it.code || it.plu || it.name });
+      html += '<button type="button" data-i="'+(_pcResList.length-1)+'">'+esc((it.brand ? it.brand + " " : "") + it.name)+
+        '<small>'+esc(it.code ? bcRestoreZeros(it.code) : (it.plu || ""))+'</small></button>';
+    });
+  }
+  if(invs.length){
+    html += '<h4>Invoices</h4>';
+    invs.forEach(inv=>{
+      _pcResList.push({ t:"inv", v: inv.inv });
+      html += '<button type="button" data-i="'+(_pcResList.length-1)+'">'+esc(invNoLabel(inv))+'<small>'+esc(dayShort(invDay(inv)))+'</small></button>';
+    });
+  }
+  if(!html) html = '<div class="none">Nothing matches “'+esc(q)+'”.</div>';
+  box.innerHTML = html; box.classList.add("show");
+  _pcResSel = _pcResList.length ? 0 : -1; pcResMark();
+}
+function pcResMark(){ document.querySelectorAll("#pcRes button").forEach((b,i)=>b.classList.toggle("sel", i === _pcResSel)); }
+function pcResGo(i){
+  const r = _pcResList[i]; if(!r) return;
+  const inp = document.getElementById("pcQ"), box = document.getElementById("pcRes");
+  box.classList.remove("show"); inp.value = ""; inp.blur();
+  if(r.t === "inv"){ pcInvSel = r.v; const inv = orders().find(x=>x.inv === r.v); if(inv) activeDay = invDay(inv); showView("order"); return; }
+  showView("product");
+  const ps = document.getElementById("prodSearch");
+  if(ps){ ps.value = r.v; ps.dispatchEvent(new Event("input", { bubbles:true })); }
+}
+(function(){
+  const inp = document.getElementById("pcQ"), box = document.getElementById("pcRes");
+  let t = null;
+  inp.addEventListener("input", ()=>{ clearTimeout(t); t = setTimeout(pcSearchRun, 120); });
+  inp.addEventListener("keydown", e=>{
+    if(e.key === "ArrowDown"){ e.preventDefault(); if(_pcResList.length){ _pcResSel = (_pcResSel + 1) % _pcResList.length; pcResMark(); } }
+    else if(e.key === "ArrowUp"){ e.preventDefault(); if(_pcResList.length){ _pcResSel = (_pcResSel - 1 + _pcResList.length) % _pcResList.length; pcResMark(); } }
+    else if(e.key === "Enter"){ e.preventDefault(); clearTimeout(t); pcSearchRun(); if(_pcResSel >= 0) pcResGo(_pcResSel); }
+    else if(e.key === "Escape"){ inp.value = ""; box.classList.remove("show"); inp.blur(); }
+  });
+  box.addEventListener("mousedown", e=>{ const b = e.target.closest("button[data-i]"); if(b){ e.preventDefault(); pcResGo(+b.dataset.i); } });
+  inp.addEventListener("blur", ()=> setTimeout(()=> box.classList.remove("show"), 120));
+  inp.addEventListener("focus", ()=>{ if(inp.value.trim()) pcSearchRun(); });
+  document.addEventListener("keydown", e=>{
+    if(!pcOn()) return;
+    if((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")){ e.preventDefault(); inp.focus(); inp.select(); }
+  });
+})();
+
+/* ---- Invoice: tiles + invoice list | one invoice + PDF drop zone ----
+   pcInvSel = the invoice shown on the right. invoicesOfDay() narrows to it on a
+   computer, so the existing headings / table / page dots / search all show that
+   one invoice; phones are untouched (they still merge the whole day). */
+var pcInvSel = null;
+function pcInvPick(){
+  if(!pcOn()) return;
+  const all = orders();
+  let inv = pcInvSel ? all.find(x=>x.inv === pcInvSel) : null;
+  if(!inv){ inv = all.slice().sort((a,b)=>maxTs(b)-maxTs(a))[0] || null; pcInvSel = inv ? inv.inv : null; }
+  if(inv) activeDay = invDay(inv);
+}
+function pcInvRender(){
+  const tl = document.getElementById("pcInvTiles"), ls = document.getElementById("pcInvList");
+  if(!tl || !ls || !pcOn()) return;
+  const all = orders(), today = ymdLocal(new Date());
+  const tInv = all.filter(x=>invDay(x) === today);
+  let shortN = 0, overN = 0, overQ = 0, bad = 0;
+  tInv.forEach(inv=>(inv.pages||[]).forEach(p=>{
+    const k = pageKind(p);
+    (p.rows||[]).forEach(r=>{
+      if(!r.ok) bad++;
+      if(k === "shorted") shortN++;
+      else if(r.diff != null && r.diff < 0){ overN++; overQ += -r.diff; }
+    });
+  }));
+  const tile = (lab, val, sub)=>'<div class="pc-tile"><span>'+lab+'</span><b>'+val+'</b><small>'+sub+'</small></div>';
+  tl.innerHTML =
+    tile("Invoices today", tInv.length, esc(dayShort(today))) +
+    tile("Lines shorted", shortN, "across " + tInv.length + " invoice" + (tInv.length===1?"":"s")) +
+    tile("Lines over", overN, overN ? (overQ + " more shipped than ordered") : "nothing over") +
+    tile("Need a look", bad, bad ? "didn't read cleanly or add up" : "all rows read cleanly");
+  const byDay = {};
+  all.forEach(inv=>{ (byDay[invDay(inv)] = byDay[invDay(inv)] || []).push(inv); });
+  const days = Object.keys(byDay).sort().reverse();
+  if(!days.length){ ls.innerHTML = '<div class="pc-invnone">No invoices yet. Drop a supplier PDF above.</div>'; return; }
+  ls.innerHTML = days.map(d=>{
+    const lab = (d === today ? "Today · " + dayShort(d) : dayNice(d));
+    return '<div class="pc-invday">'+esc(lab)+'</div>' + byDay[d].sort((a,b)=>maxTs(b)-maxTs(a)).map(inv=>{
+      const sp = pagesOfKind(inv,"shipped").length, so = pagesOfKind(inv,"shorted").length;
+      const nb = (inv.pages||[]).reduce((n,p)=>n+(p.rows||[]).filter(r=>!r.ok).length, 0);
+      const parts = [];
+      if(sp) parts.push("Shipped " + sp + " page" + (sp===1?"":"s"));
+      if(so) parts.push("Shorted " + so + " page" + (so===1?"":"s"));
+      return '<button type="button" class="pc-inv'+(inv.inv===pcInvSel?" on":"")+'" data-inv="'+esc(inv.inv)+'"><b>'+esc(invNoLabel(inv))+'</b>'+
+        (nb ? '<i>'+nb+' need a look</i>' : '') + '<small>'+esc(parts.join(" · ") || "No pages")+'</small></button>';
+    }).join("");
+  }).join("");
+}
+document.getElementById("pcInvList").addEventListener("click", e=>{
+  const b = e.target.closest(".pc-inv"); if(!b) return;
+  pcInvSel = b.dataset.inv;
+  const inv = orders().find(x=>x.inv === pcInvSel); if(inv) activeDay = invDay(inv);
+  renderOrder();
+});
+function pcInvCal(){
+  pcInvPick();
+  if(pcInvSel) invCalOpen(pcInvSel); else toast("No invoice to date yet");
+}
+function pcPdfPick(){ if(!aiReady()) return; pdfPick.value = ""; pdfPick.click(); }
+(function(){
+  const dz = document.getElementById("pcInvDrop"), v = document.getElementById("view-order");
+  dz.addEventListener("click", pcPdfPick);
+  dz.addEventListener("keydown", e=>{ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); pcPdfPick(); } });
+  let depth = 0;
+  v.addEventListener("dragenter", e=>{ if(!pcOn()) return; e.preventDefault(); depth++; dz.classList.add("over"); });
+  v.addEventListener("dragover", e=>{ if(!pcOn()) return; e.preventDefault(); });
+  v.addEventListener("dragleave", ()=>{ depth = Math.max(0, depth - 1); if(!depth) dz.classList.remove("over"); });
+  v.addEventListener("drop", e=>{
+    if(!pcOn()) return;
+    e.preventDefault(); depth = 0; dz.classList.remove("over");
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if(f) pdfTakeFile(f);
+  });
+})();
+
+/* ---- Restock: the add bar sits on top, always open; tables in 3 columns ---- */
+function pcRkWhere(preview){
+  const w = document.getElementById("rkPcWhere"); if(!w || !pcOn()) return;
+  const sel = document.getElementById("rkSel");
+  let t = null, tag = "";
+  if(rkPinned){ t = sel ? RK_BY_ID[sel.value] : null; if(t && rkPinnedEnd && RK_END[rkPinnedEnd]) tag = " · " + RK_END[rkPinnedEnd].name; }
+  else if(preview){
+    t = RK_BY_ID[preview] || null;
+    let taught = "";
+    try{ taught = rkTaught((document.getElementById("rkTin")||{}).value || "", ""); }catch(e){}
+    tag = taught === preview ? " (learned)" : " (guess)";
+  }
+  w.textContent = t ? (t.name + tag) : "Auto-file";
+}
+function pcRkPass(){
+  if(rkSel && rkSel.size){ rkPassOpen(); return; }
+  toast("Hold the mouse on a row to pick rows, then Pass");
+}
+document.addEventListener("mousedown", e=>{
+  if(!pcOn()) return;
+  const ts = document.getElementById("rkTsheet");
+  if(ts && ts.classList.contains("show") && !e.target.closest("#rkTsheet") && !e.target.closest("#rkPlus")) rkCloseTsheet();
+});
+
+/* ================= v155.5: ANALYTICS (computers only, managers) =================
+   Needs the analytics password (Sheet menu "Set analytics password…"). Kept in
+   sessionStorage: closing the browser, Sign out or the 15-min idle sign-out
+   forgets it. The Sheet checks it on every load (scrapAnalytics), so the screen
+   is never the only lock. Invoice-key sessions never see this screen. */
+const KEY_APW = "cc_apw_v1";
+let anData = null, anList = "both", anUnit = "ea", anBusy = false, anMsg = "", anOpen = null;
+function anPw(){ try{ return sessionStorage.getItem(KEY_APW) || ""; }catch(e){ return ""; } }
+function anPwSet(v){ try{ if(v) sessionStorage.setItem(KEY_APW, v); else sessionStorage.removeItem(KEY_APW); }catch(e){} }
+function anLock(){ anPwSet(""); anData = null; anMsg = ""; renderAnalytics(); pcRenderHead("analytics"); }
+function anGateHtml(){
+  return '<div class="an-gate"><h3>Analytics is for managers</h3>'+
+    '<p>Type the analytics password. It stays unlocked on this computer until the browser closes or you sign out.</p>'+
+    '<form class="an-row" id="anForm" autocomplete="off"><div class="an-pw"><input id="anPwIn" type="password" placeholder="Analytics password" autocomplete="off" aria-label="Analytics password"></div>'+
+    '<button type="submit" class="pc-btn pri" id="anGo">'+(anBusy ? "Checking…" : "Open")+'</button></form>'+
+    '<div class="an-msg" id="anMsg">'+esc(anMsg)+'</div></div>';
+}
+async function anLoad(force, typed){
+  if(anBusy) return;
+  const pw = typed || anPw();
+  if(!pw){ renderAnalytics(); return; }
+  anBusy = true; anMsg = ""; if(typed) renderAnalytics();
+  _updBusyN++;
+  try{
+    if(!anData || force || typed){
+      const h = await callProxy({ action:"hello" }, { timeoutMs:20000 });
+      const ver = parseInt(String((h && h.ver) || "").replace(/\D/g,""),10) || 0;
+      if(ver < 118){ anMsg = "Update the Sheet script to v118 first."; anData = null; return; }
+      const d = await callProxy({ action:"scrapAnalytics", analyticsPw: pw }, { timeoutMs:60000 });
+      if(!d || !d.ok || !Array.isArray(d.weeks)){ anMsg = "Couldn't load analytics. Try again."; return; }
+      anData = d; anPwSet(pw);
+    }
+  }catch(err){
+    const c = err && err.code;
+    if(c === "BADAPW"){ anData = null; anMsg = typed ? "Wrong password." : "The analytics password has changed."; anPwSet(""); }
+    else if(c === "NOAPW"){ anData = null; anMsg = "No analytics password yet. On the Sheet: CatCaddy → Set analytics password…"; anPwSet(""); }
+    else if(c === "SLOWAPW"){ anMsg = "Too many wrong tries. Wait 10 minutes."; }
+    else if(c){ anMsg = authMessage(err) || "Not allowed."; }
+    else anMsg = navigator.onLine ? "Couldn't connect. Try again." : "No connection.";
+    if(c === "BADAPW" || c === "NOAPW") pcRenderHead("analytics");
+  }finally{
+    anBusy = false; _updBusyN = Math.max(0, _updBusyN - 1);
+    if(document.getElementById("view-analytics").classList.contains("active")){ renderAnalytics(); pcRenderHead("analytics"); }
+  }
+}
+// helpers over the Sheet's answer
+function anLists(){ return anList === "both" ? ["loop","flashfood"] : [anList]; }
+function anSeries(){ const W = anData.weeks.length; return anLists().map(L=>(anData.totals[L]||{})[anUnit] || new Array(W).fill(0)); }
+function anItemSeries(it){ const W = anData.weeks.length, s = new Array(W).fill(0); anLists().forEach(L=>(it[L]||[]).forEach((v,i)=>s[i]+=v)); return s; }
+function anRnd(n){ return anUnit === "kg" ? (Math.round(n*10)/10).toFixed(1) : String(Math.round(n)); }
+function anFmt(n, u){ return (u === "kg" ? (Math.round(n*10)/10).toFixed(1) + " kg" : Math.round(n) + " ea"); }
+// average of the given week indexes, skipping weeks with no scrap lists (a gap, not a good week)
+function anAvg(s, idx){ const ok = idx.filter(i=>i >= 0 && anData.hasRows[i]); return ok.length ? ok.reduce((a,i)=>a+s[i],0)/ok.length : null; }
+/* Suggestion rule (agreed v155.5; CatCaddy only sees scrap, never sales, so it
+   never says "order more"):
+   Order less = up 3 weeks running, OR 4-week average >= 10 ea (5 kg), OR >= 15% of delivered.
+   Watch      = creeping up (last 6 weeks slope > 0), OR >= 5% of delivered.
+   Fine       = everything else. */
+function anJudge(it){
+  const W = anData.weeks.length, s = anItemSeries(it), last = W - 2;   // last complete week
+  const idx4 = [last-3, last-2, last-1, last];
+  const avg4 = anAvg(s, idx4) || 0;
+  // weeks with no scrap lists are gaps: skipped by the run and the slope, never read as a drop
+  const has = i=> i >= 0 && !!anData.hasRows[i];
+  let up = 0; for(let i = last, prev = last - 1; has(i); ){ while(prev >= 0 && !has(prev)) prev--; if(prev < 0 || !(s[i] > s[prev])) break; up++; i = prev; prev = i - 1; }
+  const xs = [], ys = []; for(let i = last-5; i <= last; i++){ if(has(i)){ xs.push(i); ys.push(s[i]); } }
+  if(!xs.length){ xs.push(last); ys.push(s[last] || 0); }
+  const mx = xs.reduce((a,b)=>a+b,0)/xs.length, my = ys.reduce((a,b)=>a+b,0)/ys.length;
+  let num = 0, den = 0; xs.forEach((x,k)=>{ num += (x-mx)*(ys[k]-my); den += (x-mx)*(x-mx); });
+  const slope = den ? num/den : 0;
+  let pct = null;
+  if(it.deliv){
+    const sc = idx4.reduce((a,i)=>a+(i>=0?s[i]:0),0), dv = idx4.reduce((a,i)=>a+(i>=0?(it.deliv[i]||0):0),0);
+    if(dv > 0) pct = sc / dv * 100;
+  }
+  const hi = it.unit === "kg" ? 5 : 10;
+  let trend;
+  if(up >= 2) trend = "↑ " + up + " weeks";
+  else if(slope > 0.15 * Math.max(1, avg4) / 2) trend = "↑ slowly";
+  else if(slope < -0.15 * Math.max(1, avg4) / 2) trend = "↓ easing";
+  else trend = "→ steady";
+  let sug, why;
+  const pctTxt = pct != null ? Math.round(pct) + "% of what came in was scrapped" : "";
+  if(up >= 3){ sug = "less"; why = "Up " + up + " weeks running" + (pctTxt ? "; " + pctTxt : "") + "."; }
+  else if(avg4 >= hi){ sug = "less"; why = "High waste: " + (it.unit === "kg" ? hi + " kg" : hi) + " or more a week on average" + (pctTxt ? "; " + pctTxt : "") + "."; }
+  else if(pct != null && pct >= 15){ sug = "less"; why = pctTxt.charAt(0).toUpperCase() + pctTxt.slice(1) + "."; }
+  else if(slope > 0 && avg4 > 0){ sug = "watch"; why = "Creeping up" + (pct != null ? ", " + Math.round(pct) + "% of deliveries" : "") + "."; }
+  else if(pct != null && pct >= 5){ sug = "watch"; why = Math.round(pct) + "% of what came in was scrapped."; }
+  else { sug = "fine"; why = slope < 0 ? "Falling." : "Low and steady."; }
+  if(pct == null && sug !== "fine") why += it.art ? " Nothing delivered on record, so no delivered %." : " No Article # saved, so no delivered %.";
+  return { s, last: s[last], avg4, pct, trend, sug, why, total4: idx4.reduce((a,i)=>a+(i>=0?s[i]:0),0) };
+}
+function anWeekLab(ymd){ const a = ymd.split("-").map(Number); return new Date(a[0],a[1]-1,a[2]).toLocaleDateString(undefined,{month:"short",day:"numeric"}); }
+function anChartSvg(){
+  const W = anData.weeks.length, ser = anSeries(), lists = anLists();
+  const tot = new Array(W).fill(0); ser.forEach(s=>s.forEach((v,i)=>tot[i]+=v));
+  const avg = tot.map((_,i)=>anAvg(tot, [i-3,i-2,i-1,i]));
+  const mx = Math.max(1, ...tot, ...avg.filter(x=>x!=null));
+  const step = Math.pow(10, Math.floor(Math.log10(mx))), nice = Math.ceil(mx/step)*step || 1;
+  const VW = 720, VH = 260, L = 40, R = 8, T = 10, B = 28, pw = VW-L-R, ph = VH-T-B, bw = pw/W, gap = Math.max(6, bw*0.28);
+  const y = v=> T + ph - v/nice*ph;
+  let g = "";
+  for(let k = 0; k <= 4; k++){ const v = nice*k/4, yy = y(v); g += '<line class="grid" x1="'+L+'" x2="'+(VW-R)+'" y1="'+yy+'" y2="'+yy+'"/><text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end">'+(anUnit==="kg"?(Math.round(v*10)/10):Math.round(v))+'</text>'; }
+  const col = { loop:"var(--laser)", flashfood:"var(--ok)" };
+  for(let i = 0; i < W; i++){
+    const x = L + i*bw + gap/2, w = bw - gap;
+    if(!anData.hasRows[i]){ g += '<rect class="gap" x="'+x+'" y="'+(T+ph-24)+'" width="'+w+'" height="24" rx="4"><title>'+esc(anWeekLab(anData.weeks[i]))+': no scrap lists</title></rect>'; }
+    let acc = 0;
+    lists.forEach((Lname, k)=>{
+      const v = ser[k][i]; if(!(v > 0)) return;
+      const y1 = y(acc + v), h = Math.max(1, y(acc) - y1 - (acc > 0 ? 2 : 0));
+      const top = (k === lists.length - 1) || !lists.slice(k+1).some((_,j)=>ser[k+1+j][i] > 0);
+      g += top ? '<path d="M'+x+','+(y1+h)+'V'+(y1+4)+'q0,-4 4,-4h'+(w-8)+'q4,0 4,4V'+(y1+h)+'z" fill="'+col[Lname]+'"/>'
+               : '<rect x="'+x+'" y="'+y1+'" width="'+w+'" height="'+h+'" fill="'+col[Lname]+'"/>';
+      acc += v;
+    });
+    const tip = anWeekLab(anData.weeks[i]) + (i === W-1 ? " (this week, so far)" : "") + ": " +
+      lists.map((Lname,k)=>(Lname==="loop"?"Loop ":"Flashfood ") + anFmt(ser[k][i], anUnit)).join(", ") +
+      (avg[i] != null ? " · 4-week average " + anFmt(avg[i], anUnit) : "");
+    g += '<rect class="hit" x="'+(L+i*bw)+'" y="'+T+'" width="'+bw+'" height="'+ph+'"><title>'+esc(tip)+'</title></rect>';
+    if(i % 2 === 1 || W <= 6) g += '<text x="'+(L+i*bw+bw/2)+'" y="'+(VH-8)+'" text-anchor="middle">'+esc(anWeekLab(anData.weeks[i]))+'</text>';
+  }
+  let d = ""; avg.forEach((v,i)=>{ if(v == null) return; d += (d ? "L" : "M") + (L+i*bw+bw/2) + "," + y(v); });
+  if(d) g += '<path class="avg" d="'+d+'"/>';
+  return '<svg class="an-chart" viewBox="0 0 '+VW+' '+VH+'" role="img" aria-label="Weekly scrap, '+(anUnit==="kg"?"kg":"each")+', last '+W+' weeks">'+g+'</svg>';
+}
+function anSpark(s){
+  const W = s.length, mx = Math.max(1, ...s), w = 96, h = 26;
+  const pts = s.map((v,i)=>[(i/(W-1))*(w-4)+2, h-2-(v/mx)*(h-6)]);
+  return '<svg class="an-spark" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><path d="M'+pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join("L")+'"/>'+
+    '<circle cx="'+pts[W-1][0].toFixed(1)+'" cy="'+pts[W-1][1].toFixed(1)+'" r="2.2"/></svg>';
+}
+function renderAnalytics(){
+  const host = document.getElementById("anBody"); if(!host) return;
+  if(!anPw() || !anData){
+    if(anPw() && !anData && !anMsg){ host.innerHTML = '<div class="an-empty">Loading analytics…</div>'; anLoad(false); return; }
+    host.innerHTML = anGateHtml();
+    const f = document.getElementById("anForm"), i = document.getElementById("anPwIn");
+    try{ addEye(i); }catch(e){}
+    f.addEventListener("submit", ev=>{ ev.preventDefault(); const v = i.value; if(!v.trim()){ i.focus(); return; } anLoad(true, v); });
+    if(!anBusy) setTimeout(()=>{ try{ i.focus(); }catch(e){} }, 30);
+    return;
+  }
+  const W = anData.weeks.length, last = W - 2;
+  const seg = (key, cur, opts)=>'<div class="an-seg">'+opts.map(o=>'<button type="button" data-k="'+key+'" data-v="'+o[0]+'" class="'+(cur===o[0]?"on":"")+'">'+o[1]+'</button>').join("")+'</div>';
+  const one = u=>{ const t = new Array(W).fill(0); anLists().forEach(L=>((anData.totals[L]||{})[u]||[]).forEach((v,i)=>t[i]+=v)); return t; };
+  const tEa = one("ea"), tKg = one("kg");
+  const cmp = (t)=>{ const a = anAvg(t, [W-5,W-4,W-3,W-2]); if(a == null || !a) return '<small>no earlier weeks to compare</small>';
+    const p = Math.round((t[W-1]-a)/a*100); return '<small class="'+(p>0?"up":(p<0?"down":""))+'">'+(p>0?"▲ ":(p<0?"▼ ":""))+Math.abs(p)+'% vs 4-week average</small>'; };
+  const items = (anData.items||[]).filter(it=>it.unit === anUnit && anItemSeries(it).some(v=>v>0)).map(it=>Object.assign({ it }, anJudge(it)));
+  items.sort((a,b)=>b.total4 - a.total4 || b.s[W-1] - a.s[W-1]);
+  const allJ = (anData.items||[]).filter(it=>anItemSeries(it).some(v=>v>0)).map(anJudge);
+  const lessN = allJ.filter(j=>j.sug === "less").length;
+  let scr = 0, dv = 0;
+  (anData.items||[]).filter(it=>it.unit === anUnit && it.deliv).forEach(it=>{
+    const s = anItemSeries(it); let d4 = 0, s4 = 0;
+    [W-5,W-4,W-3,W-2].forEach(i=>{ if(i>=0){ d4 += it.deliv[i]||0; s4 += s[i]; } });
+    if(d4 > 0){ dv += d4; scr += s4; }
+  });
+  const ac = anData.artCount || { withArt:0, total:0 };
+  const tiles =
+    '<div class="pc-tile"><span>Scrapped this week so far</span><b>'+Math.round(tEa[W-1])+' ea</b>'+cmp(tEa)+'</div>'+
+    '<div class="pc-tile"><span>Scrapped this week so far (kg)</span><b>'+(Math.round(tKg[W-1]*10)/10).toFixed(1)+' kg</b>'+cmp(tKg)+'</div>'+
+    '<div class="pc-tile"><span>Items to order less</span><b>'+lessN+'</b><small>rising 3+ weeks or high waste</small></div>'+
+    '<div class="pc-tile"><span>Scrapped of delivered</span><b>'+(dv>0 ? (Math.round(scr/dv*1000)/10)+"%" : "—")+'</b><small>'+ac.withArt+' of '+ac.total+' items have an Article #</small></div>';
+  // weekday share over the 12 weeks (selected lists + unit)
+  const wd = new Array(7).fill(0); anLists().forEach(L=>((anData.weekday[L]||{})[anUnit]||[]).forEach((v,i)=>wd[i]+=v));
+  const wsum = wd.reduce((a,b)=>a+b,0), wmx = Math.max(...wd), DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"], FULL = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  const pk = wsum ? wd.indexOf(wmx) : -1;
+  const wdHtml = '<div class="an-wd">'+wd.map((v,i)=>{ const p = wsum ? Math.round(v/wsum*100) : 0;
+    return '<div class="'+(i===pk?"pk":"")+'" title="'+FULL[i]+': '+anFmt(v, anUnit)+' ('+p+'%)"><b>'+p+'%</b><i style="height:'+(wmx?Math.max(2,v/wmx*100):2)+'px"></i><span>'+DAYS[i]+'</span></div>'; }).join("")+'</div>'+
+    '<div class="an-peak">'+(pk>=0 ? FULL[pk]+" is the peak." : "No scrap in these weeks.")+'</div>';
+  const legend = '<div class="an-legend">'+anLists().map(L=>'<span><i style="background:'+(L==="loop"?"var(--laser)":"var(--ok)")+'"></i>'+(L==="loop"?"Loop":"Flashfood")+'</span>').join("")+
+    '<span><i class="ln"></i>4-week average</span></div>';
+  const rows = items.length ? items.map((j,k)=>{
+    const it = j.it, lists = ["loop","flashfood"].filter(L=>(it[L]||[]).some(v=>v>0)).map(L=>L==="loop"?"Loop":"Flashfood").join(" + ");
+    const open = anOpen === it.key;
+    let hist = "";
+    if(open){
+      const hdr = anData.weeks.map(w=>'<th>'+esc(anWeekLab(w))+'</th>').join("");
+      const line = (lab, arr)=>'<tr><td>'+lab+'</td>'+arr.map(v=>'<td>'+(v==null?"—":anRnd(v))+'</td>').join("")+'</tr>';
+      hist = '<tr class="an-hist"><td colspan="7"><table><tr><th></th>'+hdr+'</tr>'+
+        line("Loop", it.loop) + line("Flashfood", it.flashfood) +
+        (it.deliv ? line("Delivered", it.deliv) : '<tr><td colspan="'+(W+1)+'">'+(it.art ? "Delivered: no invoice rows found for Article #"+esc(it.art) : "Delivered: no Article # saved for this item")+'</td></tr>')+
+        '</table></td></tr>';
+    }
+    return '<tr class="it" data-key="'+esc(it.key)+'"><td class="nm"><b>'+esc(it.name || "(no name)")+'</b><small>'+(anUnit==="kg"?"kg":"each")+' · '+esc(lists)+'</small></td>'+
+      '<td>'+anSpark(j.s)+'</td><td class="n">'+anRnd(j.last)+'</td><td class="n">'+anRnd(j.avg4)+'</td>'+
+      '<td class="n">'+(j.pct==null?"—":Math.round(j.pct)+"%")+'</td><td class="n">'+j.trend+'</td>'+
+      '<td><span class="an-sug '+j.sug+'">'+(j.sug==="less"?"Order less":(j.sug==="watch"?"Watch":"Fine"))+'</span><span class="an-why">'+esc(j.why)+'</span></td></tr>' + hist;
+  }).join("") : '<tr><td colspan="7" class="an-empty">No '+(anUnit==="kg"?"kg":"each")+' items scrapped in these weeks.</td></tr>';
+  host.innerHTML =
+    '<div class="an-bar">'+seg("list", anList, [["both","Both"],["loop","Loop"],["flashfood","Flashfood"]])+
+      seg("unit", anUnit, [["ea","Each"],["kg","kg"]])+
+      '<span class="an-note">Last '+W+' weeks · Weeks run Monday to Sunday · Each and kg are never added together.</span></div>'+
+    '<div class="pc-tiles">'+tiles+'</div>'+
+    '<div class="an-grid"><div class="an-card"><h3>Weekly scrap · '+(anUnit==="kg"?"kg":"each")+'</h3><div class="sub">This week so far is the last bar. A dashed box = a week with no scrap lists.</div>'+legend+anChartSvg()+'</div>'+
+      '<div class="an-card"><h3>Which day we scrap most</h3><div class="sub">Share of a week’s scrap, last '+W+' weeks</div>'+wdHtml+'</div></div>'+
+    '<div class="an-card"><h3>Order suggestions</h3><div class="sub">Most scrapped first · click a row for the item’s full history · last week = '+esc(anWeekLab(anData.weeks[last]))+'</div>'+
+      '<div style="overflow-x:auto"><table class="an-tbl"><thead><tr><th>Item</th><th>'+W+' weeks</th><th>Last week</th><th>4-wk avg</th><th>Of delivered</th><th>Trend</th><th>Suggestion</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+      '<p class="an-foot">CatCaddy only sees what’s scrapped, not what sells, so it never suggests ordering more. A week with no scrap lists shows as a gap, not a good week. Of delivered = the last 4 weeks’ scrap against the shipped cases on the invoices (by Article #) times the pack size.</p></div>';
+}
+document.getElementById("anBody").addEventListener("click", e=>{
+  const b = e.target.closest(".an-seg button");
+  if(b){ if(b.dataset.k === "list") anList = b.dataset.v; else { anUnit = b.dataset.v; anOpen = null; } renderAnalytics(); return; }
+  const r = e.target.closest("tr.it");
+  if(r){ anOpen = anOpen === r.dataset.key ? null : r.dataset.key; renderAnalytics(); }
+});
 
 /* ================= boot ================= */
 // Last thing in the file: everything it might reveal is already wired.

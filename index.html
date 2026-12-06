@@ -2316,7 +2316,7 @@
        older one is still alive it hands Chrome the OLD manifest — no id, still
        called "Label" — so Chrome keeps recognising the app it already has. A
        different URL is a different cache entry, so this one cannot be stale. -->
-  <link rel="manifest" href="./manifest.json?v=155.3">
+  <link rel="manifest" href="./manifest.json?v=155.4">
   <meta name="theme-color" content="#14171A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -5145,6 +5145,7 @@ async function openApp(){
   touchSeen();
   markLive();
   sessMark();
+  try{ updResume(); }catch(e){}                    // v155.4: back on the screen you were on before an update
   setTimeout(()=>{ try{ invBgRefresh(true); }catch(e){} }, 2500);   // v155.1: new invoices from other phones
   setTimeout(()=>{ try{ if(!invKeyGet()) rkRoutesPull(); }catch(e){} }, 4000);   // v155.3: learned tables from the Sheet
   const l = document.getElementById("lockScreen");
@@ -5390,7 +5391,7 @@ function resetLockFx(){
   if(line) line.style.opacity = "0";
 }
 
-async function tryUnlock(pass){
+async function tryUnlock(pass, ms){
   const url = proxyUrl();
   if(!url) return { ok:true, why:"nourl" };       // not set up yet: don't lock them out
   // Offline: the Sheet is unreachable, so check what we cached last time online.
@@ -5401,16 +5402,24 @@ async function tryUnlock(pass){
   }
   try{
     const dev = deviceInfo();
-    const r = await fetch(url, {
-      method:"POST",
-      headers:{ "Content-Type":"text/plain;charset=utf-8" },
-      // Send the device identity so the Sheet gates login on approval; an
-      // unapproved phone comes back code:"PENDING" and stays locked. The password
-      // is only cached (for offline) on ok, so a pending phone can't open offline.
-      body: JSON.stringify({ action:"unlock", password:pass,
-        secret:secret(), deviceId:dev.id, deviceName:dev.name })
-    });
-    const d = await r.json();
+    // v155.4: a half-dead signal used to hang here with no end (the phone says
+    // "online", the request never answers). Give up after ms and use the cache.
+    const ctrl = new AbortController();
+    const timer = setTimeout(()=>ctrl.abort(), ms || 20000);
+    let d;
+    try{
+      const r = await fetch(url, {
+        method:"POST",
+        headers:{ "Content-Type":"text/plain;charset=utf-8" },
+        // Send the device identity so the Sheet gates login on approval; an
+        // unapproved phone comes back code:"PENDING" and stays locked. The password
+        // is only cached (for offline) on ok, so a pending phone can't open offline.
+        body: JSON.stringify({ action:"unlock", password:pass,
+          secret:secret(), deviceId:dev.id, deviceName:dev.name }),
+        signal: ctrl.signal
+      });
+      d = await r.json();
+    }finally{ clearTimeout(timer); }
     // A password confirmed by the Sheet becomes the offline key.
     if(d && d.ok && pass) rememberPassword(pass);
     // Revoked or never-approved, confirmed online: drop the cached key so the
@@ -5424,6 +5433,27 @@ async function tryUnlock(pass){
   }
 }
 
+/* v155.4: OPEN FIRST, CHECK AFTER.
+   bootLock used to await the Sheet (Apps Script wakes in 3-10 s, and with one
+   bar the request never answered at all) before showing anything. Now nothing
+   here waits on the network: a remembered phone opens at once and the Sheet
+   check runs behind it -- if the Sheet refuses (password changed, phone
+   un-approved, key turned off) THAT locks the app, so security is unchanged.
+   Every other case shows the lock screen at once; the check only adjusts it. */
+const BOOT_CHECK_MS = 10000;
+function lockVisible(){ const l = document.getElementById("lockScreen"); return !!l && !l.classList.contains("hidden"); }
+function lockNoteSet(msg, bad){
+  const n = document.getElementById("lockNote"); if(!n || n.textContent) return;   // never overwrite a note already showing
+  n.textContent = msg || ""; n.classList.toggle("bad", !!bad);
+}
+function lockNameSync(){
+  const nameEl = document.getElementById("lockName");
+  if(nameEl) nameEl.style.display = localStorage.getItem(KEY_PWHASH) ? "none" : "";
+}
+function lockTyped(){
+  const p = document.getElementById("lockPass"), k = document.getElementById("lockKeyIn");
+  return !!((p && p.value) || (k && k.value));
+}
 async function bootLock(){
   try{ document.getElementById("lockSub").textContent = rotLine(BOOT_LINES, "boot"); }catch(e){}
   // v155.2: a computer whose browser was closed starts signed out
@@ -5438,13 +5468,19 @@ async function bootLock(){
   const _ik = invKeyGet();
   if(_ik){
     if(idleTooLong()){ invKeySet(null); return showLock(isComputer() ? "Signed out after 15 minutes idle." : "Signed out after 2 hours idle."); }
+    invKeyEnter(); openApp();
     if(navigator.onLine){
-      try{
-        const d = await invKeyCheck(_ik.key);
-        if(!d || !d.ok){ invKeySet(null); return showLock((d && d.error) || "That invoice key isn't working."); }
-      }catch(e){ /* unreachable: open anyway, invoices sync later */ }
+      invKeyCheck(_ik.key, BOOT_CHECK_MS).then(d=>{
+        const cur = invKeyGet();
+        if(!cur || cur.key !== _ik.key) return;          // signed out / changed meanwhile
+        if(d && d.ok) return;
+        invKeySet(null);
+        document.body.classList.remove("invkey");
+        const bar = document.getElementById("invKeyBar"); if(bar) bar.hidden = true;
+        showLock((d && d.error) || "That invoice key isn't working.");
+      }).catch(()=>{ /* unreachable: stay open, invoices sync later */ });
     }
-    invKeyEnter(); return openApp();
+    return;
   }
   const remembered = localStorage.getItem(KEY_UNLOCK);
   // v152: only the idle clock decides (2 h). A close/reopen inside that window
@@ -5466,23 +5502,43 @@ async function bootLock(){
     // never mean "let everyone in", which was the old fresh-install hole.
     return showLock("");
   }
-  try{
-    const d = await tryUnlock(remembered || "");
-    // No password on the script at all: nothing to ask for.
-    if(d && d.ok && !remembered) return openApp();
-    if(d && d.ok && !stale) return openApp();    // still within the timeout
-    if(d && d.ok && stale) return lockNow("");
-    // Online and the Sheet rejected the remembered password: it changed there.
-    // Drop BOTH the remembered password and the offline hash so the old one
-    // can't keep opening the app offline.
+  // Online and the Sheet rejected the remembered password: it changed there (or
+  // this phone was un-approved). Drop BOTH the remembered password and the
+  // offline hash so the old one can't keep opening the app offline.
+  const refused = d=>{
     localStorage.removeItem(KEY_UNLOCK);
     localStorage.removeItem(KEY_PWHASH);
-    showLock(remembered ? "The password has changed." : "");
-  }catch(e){
-    if(remembered && !stale) return openApp();   // script unreachable: don't strand them
-    if(remembered) return showLock("");
-    showLock("Couldn't connect. Try again.");
+    return (d && d.code === "PENDING") ? "This phone isn't approved yet." : "The password has changed.";
+  };
+  if(remembered && !stale){
+    openApp();                                          // straight in -- the check runs behind
+    tryUnlock(remembered, BOOT_CHECK_MS).then(d=>{
+      if(d && d.ok) return;
+      if(lockVisible()) return;                         // already locked by something else meanwhile
+      showLock(refused(d));
+    }).catch(()=>{ /* script unreachable: don't strand them */ });
+    return;
   }
+  if(remembered){                                       // stale: the password has to be typed anyway
+    lockNow("");
+    tryUnlock(remembered, BOOT_CHECK_MS).then(d=>{
+      if(d && d.ok) return;
+      if(!lockVisible()) return;                        // typed in and opened meanwhile
+      const msg = refused(d);
+      if(lockVisible()){ lockNameSync(); lockNoteSet(msg); }
+    }).catch(()=>{});
+    return;
+  }
+  // Nothing remembered (first run on this phone, a computer's new session, or
+  // the password changed): show the box now. The check only matters when the
+  // Sheet has no password at all -- then it opens without typing.
+  showLock("");
+  tryUnlock("", BOOT_CHECK_MS).then(d=>{
+    if(!lockVisible()) return;
+    if(d && d.ok){ if(!lockTyped()) openApp(); return; }
+    localStorage.removeItem(KEY_PWHASH);
+    lockNameSync();
+  }).catch(()=>{ if(lockVisible() && !lockTyped()) lockNoteSet("Couldn't connect. Try again."); });
 }
 
 /* v155.1: the key option is for work computers -- it shows only on a computer
@@ -5747,10 +5803,14 @@ function invDevKey(){ try{ return localStorage.getItem(KEY_INVKEY_DEV) || ""; }c
 function invDevKeySet(k){ try{ if(k) localStorage.setItem(KEY_INVKEY_DEV, k); else localStorage.removeItem(KEY_INVKEY_DEV); }catch(e){} }
 function invKeyGet(){ try{ const o = JSON.parse(sessionStorage.getItem(KEY_INVKEY)||"null"); return (o && o.key) ? o : null; }catch(e){ return null; } }
 function invKeySet(o){ try{ if(o) sessionStorage.setItem(KEY_INVKEY, JSON.stringify(o)); else sessionStorage.removeItem(KEY_INVKEY); }catch(e){} }
-async function invKeyCheck(key){
-  const r = await fetch(proxyUrl(), { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" },
-    body: JSON.stringify({ action:"unlock", invKey:key, deviceId:deviceInfo().id }) });
-  return await r.json();
+async function invKeyCheck(key, ms){
+  const ctrl = new AbortController();
+  const timer = setTimeout(()=>ctrl.abort(), ms || 20000);    // v155.4: never hang on a dead signal
+  try{
+    const r = await fetch(proxyUrl(), { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" },
+      body: JSON.stringify({ action:"unlock", invKey:key, deviceId:deviceInfo().id }), signal: ctrl.signal });
+    return await r.json();
+  }finally{ clearTimeout(timer); }
 }
 function invKeyEnter(){
   const ik = invKeyGet(); if(!ik) return;
@@ -7540,7 +7600,7 @@ let rec = null, micOn = false, heardText = "";
 let micMode = "scrap";
 /* Single source of truth for the build number. Bump on EVERY change so the
    About screen always tells the user whether they're on the latest. */
-const APP_VERSION = "v155.3";
+const APP_VERSION = "v155.4";
 /* ---- tap vs hold ----
    A produce room is loud, so the short press stays exactly as it was: one
    burst, one commit, nothing running while a forklift goes past. Holding is
@@ -11637,7 +11697,13 @@ function pdfFileFlagged(job){
   toast((job.kind === "shipped" ? "Shipped" : "Shorted") + " · " + n + " rows from the PDF · totals didn't match, check them");
   return true;
 }
+/* v155.4: a PDF read in progress blocks a self-update reload (see updBusy) */
 async function pdfLocalUpload(file){
+  _updBusyN++;
+  try{ return await pdfLocalUpload0(file); }
+  finally{ _updBusyN--; }
+}
+async function pdfLocalUpload0(file){
   const tabKind = (activeKind === "shipped") ? "shipped" : "shorted";
   const queueGemini = (kind, extra)=>{
     aiQ.push(Object.assign({ id:"aj" + (++aiSeq), file, pdf:true, how:"PDF", kind,
@@ -13844,9 +13910,96 @@ if("serviceWorker" in navigator){
       document.addEventListener("visibilitychange", ()=>{
         if(!document.hidden){ try{ reg.update(); }catch(e){} }
       });
+      // v155.4: and as soon as a connection comes back
+      window.addEventListener("online", ()=>{ try{ reg.update(); }catch(e){} });
     }).catch(()=>{ /* file://, no HTTPS, or offline — all fine */ });
   });
 }
+
+/* ================= v155.4: UPDATES APPLY THEMSELVES =================
+   sw.js serves the cached app at once (no waiting on the network). A new build
+   arrives behind it: its worker installs, takes over, and posts
+   {type:"catcaddy-sw", cache}. If that build isn't the one running, this page
+   reloads itself -- but only at a SAFE moment, never in someone's hands:
+     - straight away if nobody has touched the app since it opened,
+     - when the app goes to the background,
+     - or after UPD_IDLE_MS with no taps,
+   and only when updBusy() finds nothing that a reload would lose: typing in a
+   box, any sheet/dialog/overlay open, mic or camera on, a reading or PDF in
+   progress, or a board with edits not yet sent (dirty flags live in memory, so
+   a reload there would let the next pull overwrite the unsent edit).
+   After the reload the same screen opens again (KEY_RESUME). */
+const KEY_RESUME = "cc_resume_v1";
+const UPD_IDLE_MS = 60000;
+let _updReady = false, _updLastTouch = Date.now(), _updTouched = false, _updBusyN = 0;
+["pointerdown","keydown","touchstart","wheel"].forEach(ev=>
+  document.addEventListener(ev, ()=>{ _updLastTouch = Date.now(); _updTouched = true; }, { capture:true, passive:true }));
+function updBuildOf(cache){ const m = /catcaddy-(v[\d.]+)-/.exec(String(cache||"")); return m ? m[1] : ""; }
+function updBusy(){
+  try{
+    const ae = document.activeElement;
+    if(ae && (ae.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))){
+      const empty = !("value" in ae) || !String(ae.value || "").length;
+      if(!empty || Date.now() - _updLastTouch < UPD_IDLE_MS) return "typing";
+    }
+    if(lockVisible() && lockTyped()) return "typing password";
+    if(_updBusyN > 0) return "reading a PDF";
+    if(typeof micOn !== "undefined" && micOn) return "mic";
+    if(typeof scanning !== "undefined" && scanning) return "camera";
+    if(typeof aiBusy !== "undefined" && (aiBusy || (aiQ && aiQ.length))) return "reading";
+    const unsent = [
+      ["restock", typeof rkDirty !== "undefined" && (rkDirty || rkSyncing)],
+      ["invoices", typeof invDirty !== "undefined" && (invDirty || invSyncing)],
+      ["handoff", typeof hoDirty !== "undefined" && (hoDirty || hoSyncing)],
+      ["planogram", typeof pgDirty !== "undefined" && (pgDirty || pgSyncing)],
+      ["pick list", typeof plDirty !== "undefined" && (plDirty || plSyncing)]
+    ].find(x=>x[1]);
+    if(unsent) return "unsent " + unsent[0];
+    // Anything covering a big part of the screen (sheet, dialog, picker, the
+    // open add bar…): not built from a list, so new ones are covered too.
+    const vw = innerWidth, vh = innerHeight, area = vw * vh;
+    const els = document.querySelectorAll("body *");
+    for(let i = 0; i < els.length; i++){
+      const el = els[i];
+      if(el.id === "lockScreen" || el.closest("#lockScreen")) continue;
+      const cs = getComputedStyle(el);
+      if(cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.05) continue;
+      const r = el.getBoundingClientRect();
+      const w = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0));
+      const h = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+      if(w * h >= area * 0.25) return "sheet open";
+    }
+  }catch(e){ return "check failed"; }
+  return "";
+}
+function updApply(why){
+  if(!_updReady) return false;
+  if(updBusy()) return false;
+  try{
+    const v = document.querySelector(".view.active");
+    sessionStorage.setItem(KEY_RESUME, JSON.stringify({ view: v ? v.id.replace(/^view-/, "") : "", t: Date.now(), why }));
+  }catch(e){}
+  _updReady = false;
+  location.reload();
+  return true;
+}
+function updResume(){
+  let r = null;
+  try{ r = JSON.parse(sessionStorage.getItem(KEY_RESUME) || "null"); sessionStorage.removeItem(KEY_RESUME); }catch(e){}
+  if(!r || !r.view || Date.now() - (r.t || 0) > 5 * 60000) return;
+  if(document.getElementById("view-" + r.view)){ try{ showView(r.view); }catch(e){} }
+}
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.addEventListener("message", e=>{
+    if(!e.data || e.data.type !== "catcaddy-sw") return;
+    const b = updBuildOf(e.data.cache);
+    if(!b || b === APP_VERSION) return;                // this page IS that build
+    _updReady = true;
+    if(!_updTouched || document.hidden) updApply(_updTouched ? "background" : "fresh");
+  });
+}
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) updApply("background"); });
+setInterval(()=>{ if(!document.hidden && Date.now() - _updLastTouch >= UPD_IDLE_MS) updApply("idle"); }, 15000);
 
 function setOnline(){
   const off = !navigator.onLine;

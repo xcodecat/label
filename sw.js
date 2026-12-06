@@ -10,7 +10,7 @@
    went on serving the first index.html it ever saw — every update invisible
    until you cleared site data. The comment next to the fetch handler said the
    shell "barely changes", which was wrong the day it was written. */
-const CACHE = "catcaddy-v155.3-2026-12-05";
+const CACHE = "catcaddy-v155.4-2026-12-05";
 const SHELL = [
   "./",
   "./index.html",
@@ -33,11 +33,19 @@ const SHELL = [
   "https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"
 ];
 
+const CDN_WAIT = 8000;   // v155.4: max wait for an uncached shell library
+
 self.addEventListener("install", e=>{
   e.waitUntil(
     caches.open(CACHE).then(c=>
-      // Don't let one dead CDN URL fail the whole install
-      Promise.all(SHELL.map(u=>c.add(u).catch(()=>null)))
+      // Don't let one dead CDN URL fail the whole install.
+      // v155.4: our own files are fetched past the browser/GitHub-Pages HTTP
+      // cache ({cache:"reload"}). The document is now served from THIS cache
+      // first, so the copy precached here must be the build that just shipped.
+      Promise.all(SHELL.map(u=>{
+        const own = !/^https?:/.test(u);
+        return c.add(own ? new Request(u, { cache:"reload" }) : u).catch(()=>null);
+      }))
     ).then(()=>self.skipWaiting())
   );
 });
@@ -46,6 +54,12 @@ self.addEventListener("activate", e=>{
   e.waitUntil(
     caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k))))
       .then(()=>self.clients.claim())
+      // v155.4: tell open windows which build this worker carries; a page on an
+      // older build reloads itself at a safe moment (index.html, "UPDATES APPLY
+      // THEMSELVES"). Same build -> nothing happens.
+      .then(()=>self.clients.matchAll({ type:"window", includeUncontrolled:true }))
+      .then(ws=>ws.forEach(w=>{ try{ w.postMessage({ type:"catcaddy-sw", cache:CACHE }); }catch(_){} }))
+      .catch(()=>{})
   );
 });
 
@@ -65,39 +79,40 @@ self.addEventListener("fetch", e=>{
     );
     return;
   }
-  // The app DOCUMENT (index.html / navigations): NETWORK-FIRST, so every online
-  // launch runs the newest build instead of last launch's cached copy.
-  //  - {cache:"reload"} bypasses the browser + GitHub-Pages HTTP cache, so a
-  //    stale index.html can never be handed back.
-  //  - a 3s timeout guards the walk-in: if the signal is slow or half-dead we
-  //    stop waiting and serve the cached shell, so launch never stalls.
-  //  - offline (fetch fails) falls back to the cached shell as well.
-  //  - on success we refresh the cached copy so the offline fallback is current
-  //    next time. Everything else same-origin (icons/images) stays cache-first
-  //    for an instant launch. Your DB still rides the Apps Script branch above.
+  // The app DOCUMENT (index.html / navigations). v155.4: CACHE-FIRST.
+  //  - Was network-first with a 3 s wait: on weak signal every launch sat on a
+  //    blank screen for 3 s before the cached copy was used.
+  //  - Now the cached shell is handed back at once, and the newest index.html is
+  //    fetched behind it ({cache:"reload"}, past the HTTP cache) to refresh the
+  //    cache for next time.
+  //  - A new BUILD still arrives the same session: every ship bumps CACHE, so
+  //    reg.update() finds a new sw.js, it installs (precaching the new
+  //    index.html), activates and claims the page; the page then reloads itself
+  //    at a safe moment (see "UPDATES APPLY THEMSELVES" in index.html).
+  //  - Nothing cached yet (very first open): straight from the network.
+  //  Everything else same-origin (icons/images) stays cache-first for an
+  //  instant launch. Your DB still rides the Apps Script branch above.
   if(url.origin === location.origin){
     const isDoc = req.mode === "navigate"
                || url.pathname.endsWith("/")
                || url.pathname.endsWith("index.html");
     if(isDoc){
       e.respondWith((async ()=>{
-        const fromCache = ()=> caches.match(req)
-          .then(h=> h || caches.match("./index.html"))
-          .then(h=> h || caches.match("./"));
         const net = fetch(req.url, { cache: "reload" }).then(r=>{
           if(r && r.ok){
             const copy = r.clone();
-            caches.open(CACHE).then(c=> c.put("./index.html", copy));
+            return caches.open(CACHE).then(c=> c.put("./index.html", copy)).then(()=> r, ()=> r);
           }
           return r;
         });
-        net.catch(()=>{});   // keep it alive to seed the cache even if we time out
-        try{
-          const timeout = new Promise((_, rej)=> setTimeout(()=> rej(new Error("slow")), 3000));
-          return await Promise.race([net, timeout]);
-        }catch(_){
-          return (await fromCache()) || net;   // slow/offline → cached shell
+        const cached = await caches.match("./index.html")
+          .then(h=> h || caches.match(req))
+          .then(h=> h || caches.match("./"));
+        if(cached){
+          e.waitUntil(net.catch(()=>{}));      // refresh the cached copy behind the launch
+          return cached;
         }
+        return net.catch(()=> Response.error());
       })());
       return;
     }
@@ -120,14 +135,26 @@ self.addEventListener("fetch", e=>{
   }
 
   // CDN libraries are versioned in their URL, so those really don't change.
+  // v155.4: the two shell libraries block the page while they load. If one
+  // isn't cached yet and the signal is bad, stop waiting after CDN_WAIT (the
+  // app opens without it this time) while the download carries on and is
+  // cached for the next launch. A failure is a clean network error now -- it
+  // used to hand back index.html, which a <script> then choked on.
   e.respondWith(
-    caches.match(req).then(hit=> hit || fetch(req).then(r=>{
-      if(r.ok && url.hostname.includes("cdnjs")){
-        const copy = r.clone();
-        caches.open(CACHE).then(c=>c.put(req, copy));
-      }
-      return r;
-    }).catch(()=>caches.match("./index.html")))
+    caches.match(req).then(hit=>{
+      if(hit) return hit;
+      const f = fetch(req).then(r=>{
+        if(r.ok && url.hostname.includes("cdnjs")){
+          const copy = r.clone();
+          return caches.open(CACHE).then(c=>c.put(req, copy)).then(()=> r, ()=> r);
+        }
+        return r;
+      });
+      e.waitUntil(f.catch(()=>{}));
+      if(SHELL.indexOf(req.url) < 0) return f.catch(()=> Response.error());
+      return Promise.race([f, new Promise(res=> setTimeout(()=> res(Response.error()), CDN_WAIT))])
+        .catch(()=> Response.error());
+    })
   );
 });
 

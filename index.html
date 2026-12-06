@@ -1349,6 +1349,33 @@
     max-width:calc(100% - 32px);font-size:11px;color:var(--muted);font-family:var(--mono);
     background:rgba(20,23,26,.92);border:1px solid var(--line);border-radius:9px;padding:6px 9px;display:none}
   .rk-heard.show{display:block}
+  /* v155.6: suggestion chips (sit where the mic is while you type) */
+  .rk-sugg{display:none;align-self:stretch;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0;-webkit-overflow-scrolling:touch}
+  .rk-sugg::-webkit-scrollbar{display:none}
+  .rk-sugg.show{display:flex}
+  .rk-fabwrap.has-sugg .rk-micfab{display:none}
+  .rk-sg{flex:none;height:40px;padding:0 13px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:var(--paper);
+    font:600 13px var(--sans);display:flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.35);cursor:pointer}
+  .rk-sg:first-child{border-color:var(--laser)}
+  .rk-sg-t{font-size:10px;font-weight:800;color:var(--tc)}
+  .rk-sg-s{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  /* v155.6: Deleted today */
+  .rk-gone-wrap{margin:16px 0 6px;column-span:all}
+  .rk-gone-hd{display:flex;align-items:center;gap:10px;color:var(--muted);font:700 11px var(--mono);letter-spacing:.12em;margin:0 2px 8px}
+  .rk-gone-hd::before,.rk-gone-hd::after{content:"";flex:1;height:1px;background:var(--line)}
+  .rk-gone-list{border:1px dashed var(--line);border-radius:12px;overflow:hidden}
+  .rk-gone{display:flex;align-items:center}
+  .rk-gone+.rk-gone{border-top:1px solid var(--line)}
+  .rk-gone-b{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:50px;padding:6px 4px 6px 10px;background:none;border:0;color:var(--muted);font:inherit;text-align:left;cursor:pointer}
+  .rk-gone-mk{flex:none;min-width:24px;height:24px;padding:0 4px;box-sizing:border-box;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:11px;background:var(--surface-2);color:var(--muted)}
+  .rk-gone-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .rk-gone-nm{font-size:13px;font-weight:600;text-decoration:line-through;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rk-gone-sub{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rk-gone-q{flex:none;font-family:var(--mono);font-size:12px}
+  .rk-gone-bin{flex:none;width:44px;height:44px;margin-right:4px;background:none;border:0;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+  .rk-gone-bin svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .rk-gone-note{text-align:center;font-size:11px;color:var(--muted);margin:8px 0 0}
+  .rk-put-sub{font-size:13px;color:var(--muted);padding:0 12px 8px}
   .rk-tsheet{position:fixed;right:16px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:60;
     width:min(320px,calc(100% - 32px));background:var(--surface);border:1px solid var(--line);
     border-radius:14px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.55);display:none}
@@ -2441,6 +2468,10 @@
   body.pc .rk-tsheet{top:150px;bottom:auto;right:auto;left:290px}
   html.rk-typing body.pc #rkTopbar{display:grid !important}
   body.pc .rk-heard{display:none}
+  body.pc #view-restock .rk-fabwrap{flex-wrap:wrap}
+  body.pc #view-restock .rk-sugg{order:9;flex-basis:100%;padding:0}
+  body.pc #view-restock .rk-fabwrap.has-sugg .rk-micfab{display:flex}
+  body.pc .rk-sg{box-shadow:none}
   /* ---- Analytics ---- */
   .an-gate{max-width:420px;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:22px}
   .an-gate h3{font-size:18px;margin-bottom:6px}
@@ -2512,7 +2543,7 @@
        older one is still alive it hands Chrome the OLD manifest — no id, still
        called "Label" — so Chrome keeps recognising the app it already has. A
        different URL is a different cache entry, so this one cannot be stale. -->
-  <link rel="manifest" href="./manifest.json?v=155.5">
+  <link rel="manifest" href="./manifest.json?v=155.6">
   <meta name="theme-color" content="#14171A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3123,6 +3154,8 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg><span class="pc-only">Voice add</span>
       </button>
 
+      <!-- v155.6: the app's own suggestions while typing (Settings -> Restock suggestions) -->
+      <div class="rk-sugg" id="rkSugg" role="listbox" aria-label="Suggestions"></div>
       <div class="rk-addbar" id="rkAddbar">
         <button class="rk-fab" id="rkFab" type="button" aria-label="Add or search items">
           <svg class="rk-fabmag rk-fabplus" viewBox="0 0 24 24"><line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/></svg>
@@ -3359,6 +3392,11 @@
       <h3>Restock counters</h3>
       <p>Shows item count, claimed count and sync status across the top of the Restock board. It hides on its own while you're typing an item.</p>
       <label class="rk-lct"><input type="checkbox" id="rkTopbarToggle" onchange="rkTopbarSet(this.checked)"> Show counters on top</label>
+    </div>
+    <div class="panel">
+      <h3>Restock suggestions</h3>
+      <p>While you type an item, shows names with their size above the add bar (items you've added before first). Off = your keyboard's own suggestions instead.</p>
+      <label class="rk-lct"><input type="checkbox" id="rkSuggToggle" onchange="rkSuggSet(this.checked)"> Show suggestions</label>
     </div>
     <div class="panel">
       <h3>Appearance</h3>
@@ -4746,6 +4784,7 @@ function showView(name){
     document.getElementById("scriptUrl").value = localStorage.getItem(KEY_URL) || BAKED_PROXY_URL;
     const _md = document.getElementById("micDbgToggle"); if(_md) _md.checked = micDbgOn();
     const _tb2 = document.getElementById("rkTopbarToggle"); if(_tb2) _tb2.checked = rkTopbarOn();
+    const _sg2 = document.getElementById("rkSuggToggle"); if(_sg2) _sg2.checked = rkSuggOn();
   }
   if(name==="analytics") renderAnalytics();                       // v155.5
   try{ pcRenderHead(name); if(pcOn()) scrollTo(0,0); }catch(e){}  // v155.5: page header + side menu
@@ -7825,7 +7864,7 @@ let rec = null, micOn = false, heardText = "";
 let micMode = "scrap";
 /* Single source of truth for the build number. Bump on EVERY change so the
    About screen always tells the user whether they're on the latest. */
-const APP_VERSION = "v155.5";
+const APP_VERSION = "v155.6";
 /* ---- tap vs hold ----
    A produce room is loud, so the short press stays exactly as it was: one
    burst, one commit, nothing running while a forklift goes past. Holding is
@@ -14500,6 +14539,7 @@ function rkAddItem(name, table, qty, plu, tags, ec, ecEnd){
     rkFlash2Id = dup.id; rkJustAddedId = null; rkScrollTargetId = dup.id;
     rkTouch();
     rkMaybeRotate(name, tags);
+    try{ rkSuggLearn(dup.name, dup.plu, dup.tags); }catch(e){}
     return dup;
   }
   const it = { id: rkNewId(), name: rkCap(name), table,
@@ -14509,6 +14549,7 @@ function rkAddItem(name, table, qty, plu, tags, ec, ecEnd){
   rkJustAddedId = it.id; rkFlash2Id = null; rkScrollTargetId = it.id;
   rkTouch();
   rkMaybeRotate(name, tags);
+  try{ rkSuggLearn(it.name, it.plu, it.tags); }catch(e){}
   return it;
 }
 function rkTidy(n){ return String(n||"").replace(/\s*\([^)]*\)/g," ").replace(/\s{2,}/g," ").trim(); }
@@ -14924,8 +14965,11 @@ async function rkUpgradeOnline(heard, id){
     if(!best) return;
     const it = rkState.items.find(x=>x.id===id); if(!it) return;
     const name = rkTidy(best.name);
-    const table = tableFor(name, best.plu);
-    if(table === "none"){ const i = rkState.items.findIndex(x=>x.id===id); if(i>=0){ rkTombSet(id, rkState.items[i].name); rkState.items.splice(i,1); rkTouch(); toast("Not carried: " + name); } return; }
+    // v155.6: an item a person put on the board stays on it. A "Not carried"
+    // mark only stops NEW adds (rkAddManual / voice ask first); it never removes
+    // a row someone already added -- that used to happen here with no Undo.
+    const _t0 = tableFor(name, best.plu);
+    const table = (_t0 === "none") ? it.table : _t0;
     let changed = false;
     if(name && name !== it.name){ it.name = name; changed = true; }
     if(best.plu && best.plu !== it.plu){ it.plu = best.plu; changed = true; }
@@ -15006,7 +15050,7 @@ function rkDel(id){
   const i = rkState.items.findIndex(x=>x.id===id); if(i<0) return;
   const gone = rkState.items[i];
   rkState.items.splice(i,1);
-  rkTombSet(id, gone.name);                       // tombstone so a sync can't resurrect it
+  rkTombSet(id, gone.name, gone);                 // tombstone so a sync can't resurrect it (v155.6: + a copy for Deleted today)
   rkTouch();
   // v155: Undo stamps the item NEWER than the delete, so every phone (and the
   // Sheet's merge) keeps it even where the tombstone already landed.
@@ -15359,10 +15403,13 @@ function rkTombsSnapshot(){ const o={}; for(const k in rkTombs) o[k]=rkTombs[k];
 /* v155: who deleted what, synced beside the tombstones (rkState.tombInfo) so the
    RKSYNC probe rows can name the person. Pruned with the tombstones. */
 let rkTombInfo = (function(){ try{ return JSON.parse(localStorage.getItem("label_rk_tombinfo")||"{}") || {}; }catch(e){ return {}; } })();
-function rkTombSet(id, name){
+function rkTombSet(id, name, item){
   const now = Date.now();
   rkTombs[id] = now;
   rkTombInfo[id] = { by: rkMeName(), name: String(name||"").slice(0,60), ts: now };
+  // v155.6: keep the whole row so "Deleted today" can put it back where it was.
+  // The Sheet keeps tombInfo entries whole (rkMerge_), so this rides the sync as is.
+  if(item && typeof item === "object"){ try{ rkTombInfo[id].item = JSON.parse(JSON.stringify(item)); }catch(e){} }
   rkSaveTombs();
 }
 function rkTombInfoSnapshot(){ const o={}; for(const k in rkTombInfo){ if(rkTombs[k]) o[k]=rkTombInfo[k]; } return o; }
@@ -15479,6 +15526,7 @@ function renderRestock(){
   }).join("");
 
   if(host && !host.innerHTML){ host.innerHTML = '<div class="rk-card"><div class="rk-empty" style="padding:16px 14px">Nothing '+(rkFilter==="mine"?"claimed by you":(rkFilter==="unclaimed"?"unclaimed":"to restock"))+' right now.</div></div>'; }
+  if(host && rkFilter === "all" && !q){ try{ host.insertAdjacentHTML("beforeend", rkGoneHtml()); }catch(e){} }   // v155.6
   if(rkJustAddedId){
     const _r = document.getElementById("rkrow-"+rkJustAddedId);
     if(_r) _r.classList.add("rk-added-lit");
@@ -16114,6 +16162,293 @@ function rkAsMark(plu, state){
   else rkCarrySet(plu, name, state);
   rkAsRender();
 }
+
+/* ============ RESTOCK SUGGESTIONS + DELETED TODAY (v155.6) ============
+   Suggestions: the app's own chips while typing in the add bar. Only proper
+   names (+ size) are ever shown: store-carried items from the PLU/Barcode DB and
+   the built-in list, plus items this phone added that matched one of them.
+   Learned list is per phone (localStorage). Switch: Settings -> Restock
+   suggestions. On = keyboard word guesses off in that box; off = keyboard's own.
+   Deleted today: every delete keeps a copy of the row in tombInfo (synced, kept
+   whole by the Sheet), so all phones list today's deletes greyed under the
+   tables; tap = back where it was, an item cleared from two spots asks where,
+   bin = gone for good (tombInfo.purged). Clears itself at midnight.          */
+const KEY_RK_SUGG = "label_rk_sugg_v1";             // "0" = off (default on)
+const KEY_RK_SUGG_LEARN = "label_rk_sugg_learn_v1"; // { key: {nm, sz, plu, n, t} }
+const RK_SUGG_MAX = 6, RK_SUGG_KEEP = 400;
+function rkSuggOn(){ try{ return localStorage.getItem(KEY_RK_SUGG) !== "0"; }catch(e){ return true; } }
+function rkSuggSet(on){
+  try{ localStorage.setItem(KEY_RK_SUGG, on ? "1" : "0"); }catch(e){}
+  rkSuggKbd(); rkSuggHide();
+  toast(on ? "Suggestions on" : "Suggestions off — keyboard's own");
+}
+/* On: ask the keyboard not to guess words in the add box (iPhone hides its row;
+   Gboard keeps its top row with tool icons). Off: give the keyboard its guesses back. */
+function rkSuggKbd(){
+  const tin = document.getElementById("rkTin"); if(!tin) return;
+  const on = rkSuggOn();
+  tin.setAttribute("autocorrect", on ? "off" : "on");
+  tin.setAttribute("spellcheck", on ? "false" : "true");
+  tin.setAttribute("autocomplete", "off");
+}
+function rkSzLabel(w){
+  w = String(w||"").trim(); if(!w) return "";
+  if(/^\d+(?:\.\d+)?\s*(kg|lbs?|oz|ml|g|l)$/i.test(w)){ const c = cleanWt(w); return /ML$/.test(c) ? c.replace(/ML$/,"mL") : c.replace(/(KG|LB|OZ|G|L)$/, m=> m === "L" ? "L" : m.toLowerCase()); }
+  const pb = packBadge(w); return pb || w;
+}
+function rkSuggToks(s){ return pluTokens(s).filter(Boolean); }
+function rkSuggEntry(nm, sz, plu){
+  nm = String(nm||"").replace(/\s+/g," ").trim(); sz = rkSzLabel(sz);
+  if(!nm) return null;
+  const low = nm.toLowerCase().replace(/\s+/g,"");
+  if(sz && low.indexOf(sz.toLowerCase().replace(/\s+/g,"")) >= 0) sz = "";   // size already in the name
+  const text = nm + (sz ? " " + sz : "");
+  const toks = rkSuggToks(text);
+  return { nm, sz, plu: String(plu||""), text, key: text.toLowerCase(), toks, stems: toks.map(stem) };
+}
+let _rkPool = null, _rkPoolAt = 0;
+function rkSuggPool(){
+  const now = Date.now();
+  if(_rkPool && now - _rkPoolAt < 60000) return _rkPool;
+  const out = [], seen = new Set();
+  const add = (nm, sz, plu)=>{ const e = rkSuggEntry(nm, sz, plu); if(e && !seen.has(e.key)){ seen.add(e.key); out.push(e); } };
+  const br = (b, n)=> (b && String(n||"").toLowerCase().indexOf(String(b).toLowerCase() + " ") !== 0 ? b + " " : "") + n;
+  try{ const pm = dbPluMap(); for(const k in pm){ const r = pm[k]; if(r && r.name && isStorePlu(k)) add(br(r.brand, r.name), r.packWt, k); } }catch(e){}
+  try{ const bm = dbBcMap(); for(const k in bm){ const r = bm[k]; if(r && r.name && isStoreCode(k)) add(br(r.brand, r.name), r.packWt || r.size, ""); } }catch(e){}
+  try{ if(typeof STORE_ITEMS !== "undefined") STORE_ITEMS.forEach(x=>{ if(x && x.n) add(br(x.b, x.n), x.w, x.t === "plu" ? x.k : ""); }); }catch(e){}
+  try{ if(Array.isArray(PLU)) PLU.forEach(p=>{ if(p && p.own && p.name) add(p.name, p.packWt, p.plu); }); }catch(e){}
+  _rkPool = out; _rkPoolAt = now;
+  return out;
+}
+function rkSuggLearned(){ try{ const o = JSON.parse(localStorage.getItem(KEY_RK_SUGG_LEARN) || "{}"); return (o && typeof o === "object") ? o : {}; }catch(e){ return {}; } }
+/* An added row is learned only when it IS a real item: same PLU as a store item,
+   or every word of it (brand + name + size badges) sits in exactly one closest
+   store item. What's saved is that item's proper name + size, never the typing. */
+function rkSuggLearn(name, plu, tags){
+  if(!name) return;
+  const pool = rkSuggPool();
+  let hit = null;
+  plu = String(plu||"");
+  if(plu){ const byPlu = pool.filter(e=> e.plu === plu); if(byPlu.length === 1) hit = byPlu[0]; }
+  if(!hit){
+    const tg = (tags||[]).filter(t=>{ const k = nmTagKind(t); return k === "brand" || k === "pack"; });
+    const want = rkSuggToks(tg.join(" ") + " " + name).map(stem);
+    if(!want.length) return;
+    let best = [], bestX = 1e9;
+    pool.forEach(e=>{
+      const st = new Set(e.stems);
+      if(!want.every(w=> st.has(w))) return;
+      const x = e.stems.filter(w=> want.indexOf(w) < 0).length;
+      if(x < bestX){ bestX = x; best = [e]; } else if(x === bestX) best.push(e);
+    });
+    if(best.length === 1) hit = best[0];
+    else if(best.length > 1){ const ex = best.find(e=> e.nm.toLowerCase() === String(name).toLowerCase()); if(ex) hit = ex; }
+  }
+  if(!hit && plu && !rkSuggToks(name).some(w=> /\d/.test(w))){
+    // a catalogue PLU that isn't flagged store: its own name is still a proper name
+    hit = rkSuggEntry(rkCap(name), (tags||[]).filter(t=> nmTagKind(t) === "pack").join(" "), plu);
+  }
+  if(!hit) return;
+  const L = rkSuggLearned(), now = Date.now();
+  const r = L[hit.key] || { nm: hit.nm, sz: hit.sz, plu: hit.plu, n: 0, t: 0 };
+  r.nm = hit.nm; r.sz = hit.sz; r.plu = hit.plu || r.plu || ""; r.n = (r.n||0) + 1; r.t = now;
+  L[hit.key] = r;
+  const keys = Object.keys(L);
+  if(keys.length > RK_SUGG_KEEP){ keys.sort((a,b)=> (L[a].t||0) - (L[b].t||0)).slice(0, keys.length - RK_SUGG_KEEP).forEach(k=> delete L[k]); }
+  try{ localStorage.setItem(KEY_RK_SUGG_LEARN, JSON.stringify(L)); }catch(e){}
+}
+/* Every typed word must start a word of the suggestion (any order). Learned first
+   (most used, then most recent), then the store list (starts-with first, shorter first). */
+function rkSuggFind(q){
+  const qt = rkSuggToks(q); if(!qt.length) return [];
+  const qs = qt.map(stem);
+  const ok = e=> qt.every((w,i)=> e.toks.some(t=> t.indexOf(w) === 0) || e.stems.some(t=> t.indexOf(qs[i]) === 0));
+  const qk = String(q).trim().toLowerCase();
+  const res = [], seen = new Set();
+  const L = rkSuggLearned(), now = Date.now();
+  Object.keys(L).map(k=>{ const r = L[k]; const e = rkSuggEntry(r.nm, r.sz, r.plu); if(!e) return null;
+      e.score = 1e6 + (r.n||0) * 1000 - Math.min(999, (now - (r.t||0)) / 864e5); return e; })
+    .filter(e=> e && ok(e)).sort((a,b)=> b.score - a.score)
+    .forEach(e=>{ if(!seen.has(e.key) && e.key !== qk){ seen.add(e.key); res.push(e); } });
+  if(res.length < RK_SUGG_MAX){
+    rkSuggPool().filter(ok).map(e=>{ const s = (e.toks[0] && e.toks[0].indexOf(qt[0]) === 0 ? 100 : 0) - e.text.length / 100; return { e, s }; })
+      .sort((a,b)=> b.s - a.s)
+      .forEach(o=>{ if(res.length < RK_SUGG_MAX && !seen.has(o.e.key) && o.e.key !== qk){ seen.add(o.e.key); res.push(o.e); } });
+  }
+  return res.slice(0, RK_SUGG_MAX);
+}
+let _rkSuggList = [];
+function rkSuggHide(){
+  const box = document.getElementById("rkSugg"); if(box){ box.classList.remove("show"); box.innerHTML = ""; }
+  const w = box && box.closest(".rk-fabwrap"); if(w) w.classList.remove("has-sugg");
+  _rkSuggList = [];
+}
+function rkSuggRender(){
+  const tin = document.getElementById("rkTin"), box = document.getElementById("rkSugg");
+  if(!tin || !box) return;
+  const v = tin.value.trim();
+  if(!rkSuggOn() || rkEditId || v.length < 2 || document.activeElement !== tin){ rkSuggHide(); return; }
+  const list = rkSuggFind(v);
+  if(!list.length){ rkSuggHide(); return; }
+  _rkSuggList = list;
+  box.innerHTML = list.map((e,i)=>{
+    let tid = ""; try{ tid = tableFor(e.text, e.plu, nmNormalize(e.text).tags); }catch(x){}
+    const t = RK_BY_ID[tid];
+    return '<button type="button" class="rk-sg" role="option" data-i="'+i+'"'+(t ? ' style="--tc:'+t.tc+'"' : '')+'>'+
+      (t ? '<span class="rk-sg-t">'+esc(t.g)+'</span>' : '')+esc(e.nm)+(e.sz ? '<span class="rk-sg-s">'+esc(e.sz)+'</span>' : '')+'</button>';
+  }).join("");
+  box.scrollLeft = 0;
+  box.classList.add("show");
+  const w = box.closest(".rk-fabwrap"); if(w) w.classList.add("has-sugg");
+}
+(function rkSuggWire(){
+  const tin = document.getElementById("rkTin"), box = document.getElementById("rkSugg");
+  if(!tin || !box) return;
+  rkSuggKbd();
+  tin.addEventListener("input", rkSuggRender);
+  tin.addEventListener("focus", rkSuggRender);
+  tin.addEventListener("blur", ()=> setTimeout(()=>{ if(document.activeElement !== tin) rkSuggHide(); }, 150));
+  box.addEventListener("mousedown", e=> e.preventDefault());       // keep the keyboard up
+  box.addEventListener("click", e=>{
+    const b = e.target.closest(".rk-sg"); if(!b) return;
+    const it = _rkSuggList[+b.dataset.i]; if(!it) return;
+    e.preventDefault();
+    tin.value = it.text;
+    rkSuggHide();
+    tin.dispatchEvent(new Event("input", { bubbles:true }));       // table preview + ✕, same as typing
+    rkSuggHide();
+    try{ tin.focus(); tin.setSelectionRange(tin.value.length, tin.value.length); }catch(x){}
+  });
+})();
+
+/* ---- Deleted today ---- */
+function rkDayStart(){ const d = new Date(); d.setHours(0,0,0,0); return d.getTime(); }
+function rkGonePlaceKey(it){ return (it.table||"") + "|" + (it.ec ? 1 : 0) + "|" + (it.ec ? (it.ecEnd||"") : ""); }
+function rkGoneWhere(it){
+  const t = RK_BY_ID[it.table]; const n = t ? t.name : "Wet Case";
+  if(!it.ec) return n;
+  return n + " endcap" + (it.ecEnd && RK_END[it.ecEnd] ? " (" + RK_END[it.ecEnd].l + ")" : "");
+}
+function rkGoneMark(it){ const t = RK_BY_ID[it.table]; return (t ? t.g : "?") + (it.ec && it.ecEnd && RK_END[it.ecEnd] ? RK_END[it.ecEnd].l : ""); }
+/* Today's deletes, one group per item name; each place it was cleared from once. */
+function rkGoneGroups(){
+  const day = rkDayStart(), live = rkState.items || [];
+  const liveIds = new Set(live.map(x=> x.id));
+  const livePlace = new Set(live.map(x=> rkDupKey(x.name) + "#" + rkGonePlaceKey(x)));
+  const groups = {}, order = [];
+  for(const id in rkTombInfo){
+    const r = rkTombInfo[id], t = +rkTombs[id] || 0;
+    if(!r || !t || t < day || r.purged || liveIds.has(id)) continue;
+    const it = (r.item && typeof r.item === "object") ? r.item : { id, name: r.name || "", table: "", qty: "" };
+    it.id = id;
+    if(!it.name) continue;
+    const key = rkDupKey(it.name);
+    if(livePlace.has(key + "#" + rkGonePlaceKey(it))) continue;     // someone put it back by hand
+    let g = groups[key];
+    if(!g){ g = groups[key] = { key, name: it.name, entries: [], places: {}, t: 0, by: "" }; order.push(key); }
+    const pk = rkGonePlaceKey(it);
+    const prev = g.places[pk];
+    if(prev && prev.t >= t) continue;
+    if(prev) g.entries = g.entries.filter(e=> e !== prev);
+    const ent = { id, it, t, by: r.by || "", copy: !!r.item };
+    g.places[pk] = ent; g.entries.push(ent);
+    if(t > g.t){ g.t = t; g.by = r.by || ""; g.name = it.name; }
+  }
+  order.forEach(k=> groups[k].entries.sort((a,b)=> (a.it.ec ? 1 : 0) - (b.it.ec ? 1 : 0)));   // table first, then its endcap
+  return order.map(k=> groups[k]).filter(g=> g.entries.length).sort((a,b)=> b.t - a.t);
+}
+let _rkGone = [];
+function rkGoneHtml(){
+  _rkGone = rkGoneGroups();
+  if(!_rkGone.length) return "";
+  const hm = t=>{ try{ return new Date(t).toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }); }catch(e){ return ""; } };
+  const rows = _rkGone.map((g,i)=>{
+    const _seen = new Set();   // "Tomato table + endcap (H)", not the table name twice
+    const where = g.entries.map(e=>{ if(!e.it.table) return ""; const w = rkGoneWhere(e.it), t = (RK_BY_ID[e.it.table]||{}).name;
+      if(e.it.ec && _seen.has(e.it.table)) return w.slice(t.length + 1); _seen.add(e.it.table); return w; }).filter(Boolean).join(" + ");
+    const qty = g.entries.length === 1 ? ((String(g.entries[0].it.qty||"").match(/\d+(?:\.\d+)?/)||[])[0] || "") : "";
+    const mk = g.entries.map(e=> e.it.table ? rkGoneMark(e.it) : "").filter(Boolean).join("+") || "—";
+    return '<div class="rk-gone">'+
+      '<button type="button" class="rk-gone-b" onclick="rkGoneTap('+i+')" aria-label="Put back '+esc(g.name)+'">'+
+        '<span class="rk-gone-mk">'+esc(mk)+'</span>'+
+        '<span class="rk-gone-tx"><span class="rk-gone-nm">'+esc(g.name)+'</span>'+
+          '<span class="rk-gone-sub">'+esc((where ? where + " · " : "") + (g.by ? g.by + " " : "") + hm(g.t))+'</span></span>'+
+        (qty ? '<span class="rk-gone-q">'+esc(qty)+'</span>' : '')+
+      '</button>'+
+      '<button type="button" class="rk-gone-bin" onclick="rkGoneBin('+i+')" aria-label="Delete '+esc(g.name)+' for good">'+
+        '<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg></button>'+
+    '</div>';
+  }).join("");
+  return '<div class="rk-gone-wrap" id="rkGone"><div class="rk-gone-hd">DELETED TODAY · '+_rkGone.length+'</div>'+
+    '<div class="rk-gone-list">'+rows+'</div>'+
+    '<div class="rk-gone-note">Tap an item to put it back · clears at midnight</div></div>';
+}
+function rkGoneTap(i){
+  const g = _rkGone[i]; if(!g) return;
+  if(g.entries.length === 1){ rkGoneRestore(g.entries); return; }
+  const scrim = document.getElementById("rkPassScrim"); if(!scrim){ rkGoneRestore(g.entries); return; }
+  const qty = e=> ((String(e.it.qty||"").match(/\d+(?:\.\d+)?/)||[])[0] || "");
+  scrim.innerHTML = '<div class="ho-menu"><div class="mtitle">PUT BACK WHERE?</div>'+
+    '<div class="rk-put-sub">'+esc(g.name)+'</div>'+
+    g.entries.map((e,j)=>'<button type="button" data-j="'+j+'"><span class="rk-gone-mk" style="color:'+((RK_BY_ID[e.it.table]||{}).tc||"inherit")+'">'+esc(rkGoneMark(e.it))+'</span>'+
+      esc(rkGoneWhere(e.it))+(qty(e) ? ' · '+esc(qty(e)) : '')+'</button>').join("")+
+    '<button type="button" data-j="all"><span class="adot"></span>'+(g.entries.length === 2 ? "Both places" : "All "+g.entries.length+" places")+'</button>'+
+    '<button type="button" data-j="x" style="color:var(--muted)">Cancel</button></div>';
+  scrim.querySelectorAll(".ho-menu button[data-j]").forEach(b=> b.onclick = ()=>{
+    hoCloseScrim(scrim);
+    const j = b.dataset.j;
+    if(j === "x") return;
+    rkGoneRestore(j === "all" ? g.entries : [g.entries[+j]]);
+  });
+  scrim.classList.add("show");
+  scrim.onclick = e=>{ if(e.target === scrim) hoCloseScrim(scrim); };
+}
+/* Back on the board with the same id, stamped newer than the delete -- the same
+   rule Undo uses, so the Sheet's merge and every phone keep it. */
+function rkGoneRestore(entries){
+  const now = Date.now(); let last = null;
+  (entries||[]).forEach((e,k)=>{
+    if(!e) return;
+    if(e.copy && e.it.table && RK_BY_ID[e.it.table]){
+      if((rkState.items||[]).some(x=> x.id === e.id)) return;
+      const it = JSON.parse(JSON.stringify(e.it));
+      it.id = e.id; it.ts = now + k; if(!it.createdAt) it.createdAt = now;
+      delete rkTombs[e.id]; delete rkTombInfo[e.id];
+      rkState.items.push(it); rkClosed[it.table] = false; last = it;
+    } else {
+      // deleted by a phone older than v155.6 (no copy): file it fresh
+      delete rkTombs[e.id]; delete rkTombInfo[e.id];
+      let t = ""; try{ t = tableFor(e.it.name, "", []); }catch(x){}
+      const it = rkAddItem(e.it.name, (t && t !== "none") ? t : "fridge", e.it.qty || "", "", []);
+      if(it) last = it;
+    }
+  });
+  rkSaveTombs();
+  if(!last) return;
+  rkJustAddedId = last.id; rkFlash2Id = null; rkScrollTargetId = last.id;
+  rkTouch();
+  toast("Put back: " + last.name + (entries.length > 1 ? " → " + entries.length + " places" : " → " + rkGoneWhere(last)));
+}
+function rkGoneBin(i){
+  const g = _rkGone[i]; if(!g) return;
+  const now = Date.now();
+  const ids = g.entries.map(e=> e.id);
+  ids.forEach((id,k)=>{ const r = rkTombInfo[id]; if(r){ r.purged = true; r.ts = now + k; } });  // newer ts -> wins the merge everywhere
+  rkSaveTombs(); rkTouch();
+  toastUndo("Deleted for good: " + g.name, ()=>{
+    const t2 = Date.now();
+    ids.forEach((id,k)=>{ const r = rkTombInfo[id]; if(r){ delete r.purged; r.ts = t2 + k; } });
+    rkSaveTombs(); rkTouch();
+  });
+}
+/* the list empties at midnight even if nobody touches the app */
+let _rkGoneDay = new Date().toDateString();
+setInterval(()=>{
+  const d = new Date().toDateString(); if(d === _rkGoneDay) return;
+  _rkGoneDay = d;
+  const v = document.getElementById("view-restock");
+  if(v && v.classList.contains("active")) try{ renderRestock(); }catch(e){}
+}, 60000);
 
 /* Send the moment a signal returns, and re-check the board when the app comes
    back to the foreground on the Restock tab. */

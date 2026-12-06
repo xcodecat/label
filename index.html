@@ -2543,7 +2543,7 @@
        older one is still alive it hands Chrome the OLD manifest — no id, still
        called "Label" — so Chrome keeps recognising the app it already has. A
        different URL is a different cache entry, so this one cannot be stale. -->
-  <link rel="manifest" href="./manifest.json?v=155.6">
+  <link rel="manifest" href="./manifest.json?v=155.7">
   <meta name="theme-color" content="#14171A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3395,7 +3395,7 @@
     </div>
     <div class="panel">
       <h3>Restock suggestions</h3>
-      <p>While you type an item, shows names with their size above the add bar (items you've added before first). Off = your keyboard's own suggestions instead.</p>
+      <p>While you type an item, shows names with their size where the mic is (items you've added before first). iPhone hides its own word guesses while this is on; on Android, Gboard keeps its suggestion row (Gboard's settings can turn that off).</p>
       <label class="rk-lct"><input type="checkbox" id="rkSuggToggle" onchange="rkSuggSet(this.checked)"> Show suggestions</label>
     </div>
     <div class="panel">
@@ -4400,6 +4400,9 @@ const KEY_DBPLU = "label_dbplu_v1";
 const KEY_DBBC  = "label_dbbc_v1";
 const KEY_DBAT  = "label_dbat_v1";
 function dbPluMap(){ try{ return JSON.parse(localStorage.getItem(KEY_DBPLU) || "{}"); }catch(e){ return {}; } }
+/* v155.7: every write of the PLU / Barcode DB goes through dbSet, so the Restock
+   suggestion list knows to rebuild (it no longer rebuilds on a timer while typing). */
+function dbSet(k, v){ localStorage.setItem(k, v); if(typeof rkSuggPoolDirty === "function") rkSuggPoolDirty(); }
 function dbBcMap(){ try{ return JSON.parse(localStorage.getItem(KEY_DBBC) || "{}"); }catch(e){ return {}; } }
 let dbStoreCodes = new Set();   // barcodes the Sheet marks Store=YES
 let dbDeckCodes  = new Set();   // barcodes the Sheet marks Deck=YES (5 Deck shelf)
@@ -4538,6 +4541,7 @@ function savePlu(list){
   VOCAB = null; SEED_KEYS = null;         // vocabulary changed — rebuild lazily
   try{ localStorage.setItem(KEY_PLU, JSON.stringify(PLU)); }
   catch(e){ toast("Storage full — the list is live but wasn't saved"); }
+  if(typeof rkSuggPoolDirty === "function") rkSuggPoolDirty();   // v155.7: own PLUs feed suggestions
 }
 
 /* find PLUs whose name matches what was typed, best first.
@@ -6282,8 +6286,8 @@ async function pullDb(opts){
       if(o.fill) _fills.push({ kind: kind === "bc" ? "bc" : "plu", row: kind === "bc" ? { barcode:k, brand:o.fill } : { plu:k, brand:o.fill } }); } };
     _norm("plu", pMap); _norm("bc", bMap);
     d.brandSplit = _splitN; d.brandFills = _fills; d.brandConflicts = _conf;
-    localStorage.setItem(KEY_DBPLU, JSON.stringify(pMap));
-    localStorage.setItem(KEY_DBBC, JSON.stringify(bMap));
+    dbSet(KEY_DBPLU, JSON.stringify(pMap));
+    dbSet(KEY_DBBC, JSON.stringify(bMap));
     _lbInval();   // a synced brand column may introduce new learned brands
     localStorage.setItem(KEY_DBAT, d.at || new Date().toISOString());
     applyStoreOverrides();
@@ -7864,7 +7868,7 @@ let rec = null, micOn = false, heardText = "";
 let micMode = "scrap";
 /* Single source of truth for the build number. Bump on EVERY change so the
    About screen always tells the user whether they're on the latest. */
-const APP_VERSION = "v155.6";
+const APP_VERSION = "v155.7";
 /* ---- tap vs hold ----
    A produce room is loud, so the short press stays exactly as it was: one
    burst, one commit, nothing running while a forklift goes past. Holding is
@@ -8579,7 +8583,7 @@ document.getElementById("mSave").addEventListener("click", ()=>{
     const bm = dbBcMap();
     bm[code] = { name:name||"", brand:brand||"", packWt:packWt, origin:originStr,
                  unit:unitStr, pack:pack, size:size, store:store, deck:deck, sbar:sbar, art:art };
-    try{ localStorage.setItem(KEY_DBBC, JSON.stringify(bm)); }catch(e){}
+    try{ dbSet(KEY_DBBC, JSON.stringify(bm)); }catch(e){}
     confirmCatalogCode(code);
     dbUpsert("bc", { barcode:code, brand:brand, name:name, packWt:packWt,
                      origin:originStr, unit:unitStr, pack:pack, size:size, store:store, caseCount:pack,
@@ -8589,7 +8593,7 @@ document.getElementById("mSave").addEventListener("click", ()=>{
     const pm = dbPluMap();
     pm[plu] = { name:name||"", brand:brand||"", packWt:packWt, origin:originStr,
                 unit:unitStr, store:store, deck:deck, sbar:sbar, art:art };
-    try{ localStorage.setItem(KEY_DBPLU, JSON.stringify(pm)); }catch(e){}
+    try{ dbSet(KEY_DBPLU, JSON.stringify(pm)); }catch(e){}
     if(name && !PLU.some(e=>e.plu === plu && e.name.toLowerCase() === name.toLowerCase())){
       savePlu(PLU.concat([{ plu, name, e:!mKg, own:true }])); VOCAB = null; SEED_KEYS = null;
     }
@@ -8680,9 +8684,9 @@ document.getElementById("mDel").addEventListener("click", ()=>{
     "Yes", ()=>{
       const ek = dbEntryKey(kind, key);
       if(kind === "bc"){
-        const bm = dbBcMap(); if(ek && bm[ek]){ delete bm[ek]; try{ localStorage.setItem(KEY_DBBC, JSON.stringify(bm)); }catch(e){} }
+        const bm = dbBcMap(); if(ek && bm[ek]){ delete bm[ek]; try{ dbSet(KEY_DBBC, JSON.stringify(bm)); }catch(e){} }
       } else {
-        const pm = dbPluMap(); if(ek && pm[ek]){ delete pm[ek]; try{ localStorage.setItem(KEY_DBPLU, JSON.stringify(pm)); }catch(e){} }
+        const pm = dbPluMap(); if(ek && pm[ek]){ delete pm[ek]; try{ dbSet(KEY_DBPLU, JSON.stringify(pm)); }catch(e){} }
         const keep = (PLU||[]).filter(e=>!(e && String(e.plu) === key));
         if(keep.length && keep.length !== (PLU||[]).length) savePlu(keep);
       }
@@ -8712,9 +8716,9 @@ document.getElementById("mReset").addEventListener("click", ()=>{
   if(!_mResetKind || !_mResetKey) return;
   if(!confirm("Reset this item to its built-in values? Your edits to it will be removed.")) return;
   if(_mResetKind === "bc"){
-    const bm = dbBcMap(); if(bm[_mResetKey]){ delete bm[_mResetKey]; try{ localStorage.setItem(KEY_DBBC, JSON.stringify(bm)); }catch(e){} }
+    const bm = dbBcMap(); if(bm[_mResetKey]){ delete bm[_mResetKey]; try{ dbSet(KEY_DBBC, JSON.stringify(bm)); }catch(e){} }
   } else {
-    const pm = dbPluMap(); if(pm[_mResetKey]){ delete pm[_mResetKey]; try{ localStorage.setItem(KEY_DBPLU, JSON.stringify(pm)); }catch(e){} }
+    const pm = dbPluMap(); if(pm[_mResetKey]){ delete pm[_mResetKey]; try{ dbSet(KEY_DBPLU, JSON.stringify(pm)); }catch(e){} }
   }
   dbDelete(_mResetKind, _mResetKey);
   toast(navigator.onLine ? "Reset to built-in \u2713" : "Reset \u2014 will sync when online");
@@ -16206,19 +16210,73 @@ function rkSuggEntry(nm, sz, plu){
   const toks = rkSuggToks(text);
   return { nm, sz, plu: String(plu||""), text, key: text.toLowerCase(), toks, stems: toks.map(stem) };
 }
-let _rkPool = null, _rkPoolAt = 0;
-function rkSuggPool(){
-  const now = Date.now();
-  if(_rkPool && now - _rkPoolAt < 60000) return _rkPool;
-  const out = [], seen = new Set();
-  const add = (nm, sz, plu)=>{ const e = rkSuggEntry(nm, sz, plu); if(e && !seen.has(e.key)){ seen.add(e.key); out.push(e); } };
+/* v155.7: the pool used to be rebuilt on the 2nd typed letter and every 60 s,
+   and each PLU re-read the whole PLU DB from storage (isStorePlu -> dbPluMap)
+   and each barcode looped every store barcode (isStoreCode): 0.4-3 s frozen on
+   a phone with a real DB. Now: both DBs read ONCE, store checks are Set lookups
+   (same answers as isStorePlu / isStoreCode), and it's rebuilt only when the DB
+   changes (dbSet / savePlu), in idle time -- never inside a keystroke. */
+let _rkPool = null, _rkPoolDirty = true, _rkPoolT = null, _rkPoolJob = 0;
+function rkSuggPoolDirty(){ _rkPoolDirty = true; if(_rkPool) rkSuggPoolSoon(); }
+/* Rebuild in idle time, in slices of ~8 ms, so a phone never stalls on it. */
+function rkSuggPoolSoon(){
+  if(_rkPoolT) return;
+  _rkPoolT = setTimeout(()=>{
+    const job = ++_rkPoolJob;
+    const src = rkSuggPoolSrc();
+    const out = [], seen = new Set();
+    let i = 0;
+    const step = ()=>{
+      if(job !== _rkPoolJob) return;                      // a newer rebuild took over
+      const t0 = performance.now();
+      while(i < src.length && performance.now() - t0 < 8){ rkSuggPoolAdd(out, seen, src[i++]); }
+      if(i < src.length){ setTimeout(step, 0); return; }
+      _rkPoolT = null;
+      _rkPool = out;
+      if(_rkPoolDirty) rkSuggPoolSoon(); else rkSuggRefresh();
+    };
+    setTimeout(step, 0);                                   // reading the DB was this tick's work
+  }, 0);
+}
+/* Raw [name, size, plu] in pool order -- cheap: both DBs read once, store
+   checks are Set lookups with the same answers as isStorePlu / isStoreCode. */
+function rkSuggPoolSrc(){
+  _rkPoolDirty = false;
+  const src = [];
   const br = (b, n)=> (b && String(n||"").toLowerCase().indexOf(String(b).toLowerCase() + " ") !== 0 ? b + " " : "") + n;
-  try{ const pm = dbPluMap(); for(const k in pm){ const r = pm[k]; if(r && r.name && isStorePlu(k)) add(br(r.brand, r.name), r.packWt, k); } }catch(e){}
-  try{ const bm = dbBcMap(); for(const k in bm){ const r = bm[k]; if(r && r.name && isStoreCode(k)) add(br(r.brand, r.name), r.packWt || r.size, ""); } }catch(e){}
-  try{ if(typeof STORE_ITEMS !== "undefined") STORE_ITEMS.forEach(x=>{ if(x && x.n) add(br(x.b, x.n), x.w, x.t === "plu" ? x.k : ""); }); }catch(e){}
-  try{ if(Array.isArray(PLU)) PLU.forEach(p=>{ if(p && p.own && p.name) add(p.name, p.packWt, p.plu); }); }catch(e){}
-  _rkPool = out; _rkPoolAt = now;
+  // No applyStoreOverrides() here (it's slow on a big DB): its two effects are
+  // worked out directly -- a PLU's DB Store value overrides its "own" flag, and a
+  // barcode whose DB Store is YES is a store code.
+  const pm = dbPluMap(), bm = dbBcMap();
+  const SI = (typeof STORE_ITEMS !== "undefined" && Array.isArray(STORE_ITEMS)) ? STORE_ITEMS : [];
+  const siPlu = new Set(SI.filter(x=> x && x.t === "plu").map(x=> String(x.k)));
+  const own = e=>{ const d = pm[String(e.plu)]; const sv = d ? storeVal(d.store) : null; return sv !== null ? sv : !!e.own; };
+  const ownPlu = new Set((Array.isArray(PLU) ? PLU : []).filter(e=> e && own(e)).map(e=> String(e.plu)));
+  const plStore = p=>{ const d = pm[p]; if(d){ const sv = storeVal(d.store); if(sv !== null) return sv; } return siPlu.has(p) || ownPlu.has(p); };
+  const stBc = new Set(storeBcNorm());
+  for(const k in bm){ if(bm[k] && storeVal(bm[k].store) === true) stBc.add(String(k).replace(/^0+/,"")); }
+  const bcStore = c=>{ c = String(c||"").replace(/\D/g,""); return !!c && stBc.has(c.replace(/^0+/,"")); };
+  try{ for(const k in pm){ const r = pm[k]; if(r && r.name && plStore(String(k))) src.push([br(r.brand, r.name), r.packWt, k]); } }catch(e){}
+  try{ for(const k in bm){ const r = bm[k]; if(r && r.name && bcStore(k)) src.push([br(r.brand, r.name), r.packWt || r.size, ""]); } }catch(e){}
+  try{ SI.forEach(x=>{ if(x && x.n) src.push([br(x.b, x.n), x.w, x.t === "plu" ? x.k : ""]); }); }catch(e){}
+  try{ if(Array.isArray(PLU)) PLU.forEach(p=>{ if(p && own(p) && p.name) src.push([p.name, p.packWt, p.plu]); }); }catch(e){}
+  return src;
+}
+function rkSuggPoolAdd(out, seen, t){ const e = rkSuggEntry(t[0], t[1], t[2]); if(e && !seen.has(e.key)){ seen.add(e.key); out.push(e); } }
+/* All at once -- only for learning when nothing has been built yet (rare). */
+function rkSuggPoolBuild(){
+  _rkPoolJob++;                                            // cancel a slice-build in flight
+  if(_rkPoolT){ clearTimeout(_rkPoolT); _rkPoolT = null; }
+  const src = rkSuggPoolSrc(), out = [], seen = new Set();
+  src.forEach(t=> rkSuggPoolAdd(out, seen, t));
+  _rkPool = out;
   return out;
+}
+/* Learning (on add, not while typing): a slightly stale list is fine; only an
+   empty one is built on the spot. */
+function rkSuggPool(){
+  if(_rkPool){ if(_rkPoolDirty) rkSuggPoolSoon(); return _rkPool; }
+  return rkSuggPoolBuild();
 }
 function rkSuggLearned(){ try{ const o = JSON.parse(localStorage.getItem(KEY_RK_SUGG_LEARN) || "{}"); return (o && typeof o === "object") ? o : {}; }catch(e){ return {}; } }
 /* An added row is learned only when it IS a real item: same PLU as a store item,
@@ -16271,7 +16329,8 @@ function rkSuggFind(q){
     .filter(e=> e && ok(e)).sort((a,b)=> b.score - a.score)
     .forEach(e=>{ if(!seen.has(e.key) && e.key !== qk){ seen.add(e.key); res.push(e); } });
   if(res.length < RK_SUGG_MAX){
-    rkSuggPool().filter(ok).map(e=>{ const s = (e.toks[0] && e.toks[0].indexOf(qt[0]) === 0 ? 100 : 0) - e.text.length / 100; return { e, s }; })
+    if(!_rkPool || _rkPoolDirty) rkSuggPoolSoon();               // v155.7: build/refresh in idle time
+    (_rkPool || []).filter(ok).map(e=>{ const s = (e.toks[0] && e.toks[0].indexOf(qt[0]) === 0 ? 100 : 0) - e.text.length / 100; return { e, s }; })
       .sort((a,b)=> b.s - a.s)
       .forEach(o=>{ if(res.length < RK_SUGG_MAX && !seen.has(o.e.key) && o.e.key !== qk){ seen.add(o.e.key); res.push(o.e); } });
   }
@@ -16301,12 +16360,22 @@ function rkSuggRender(){
   box.classList.add("show");
   const w = box.closest(".rk-fabwrap"); if(w) w.classList.add("has-sugg");
 }
+/* v155.7: chips are drawn on the next frame (one draw per frame however fast
+   the typing), so the typed letter always shows first. */
+let _rkSuggRaf = 0;
+function rkSuggRefresh(){
+  if(_rkSuggRaf) return;
+  const go = ()=>{ _rkSuggRaf = 0; rkSuggRender(); };
+  _rkSuggRaf = (typeof requestAnimationFrame === "function") ? requestAnimationFrame(go) : setTimeout(go, 16);
+}
 (function rkSuggWire(){
   const tin = document.getElementById("rkTin"), box = document.getElementById("rkSugg");
   if(!tin || !box) return;
   rkSuggKbd();
-  tin.addEventListener("input", rkSuggRender);
-  tin.addEventListener("focus", rkSuggRender);
+  tin.addEventListener("input", rkSuggRefresh);
+  tin.addEventListener("focus", ()=>{ if(rkSuggOn() && (!_rkPool || _rkPoolDirty)) rkSuggPoolSoon(); rkSuggRefresh(); });
+  const fab = document.getElementById("rkFab");                    // bar opening = about to type: build ahead
+  if(fab) fab.addEventListener("pointerdown", ()=>{ if(rkSuggOn() && (!_rkPool || _rkPoolDirty)) rkSuggPoolSoon(); });
   tin.addEventListener("blur", ()=> setTimeout(()=>{ if(document.activeElement !== tin) rkSuggHide(); }, 150));
   box.addEventListener("mousedown", e=> e.preventDefault());       // keep the keyboard up
   box.addEventListener("click", e=>{
@@ -16316,6 +16385,7 @@ function rkSuggRender(){
     tin.value = it.text;
     rkSuggHide();
     tin.dispatchEvent(new Event("input", { bubbles:true }));       // table preview + ✕, same as typing
+    if(_rkSuggRaf){ try{ cancelAnimationFrame(_rkSuggRaf); }catch(x){ clearTimeout(_rkSuggRaf); } _rkSuggRaf = 0; }
     rkSuggHide();
     try{ tin.focus(); tin.setSelectionRange(tin.value.length, tin.value.length); }catch(x){}
   });

@@ -2547,7 +2547,7 @@
        older one is still alive it hands Chrome the OLD manifest — no id, still
        called "Label" — so Chrome keeps recognising the app it already has. A
        different URL is a different cache entry, so this one cannot be stale. -->
-  <link rel="manifest" href="./manifest.json?v=155.8">
+  <link rel="manifest" href="./manifest.json?v=155.9">
   <meta name="theme-color" content="#14171A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -5417,6 +5417,7 @@ async function openApp(){
   try{ updResume(); }catch(e){}                    // v155.4: back on the screen you were on before an update
   setTimeout(()=>{ try{ invBgRefresh(true); }catch(e){} }, 2500);   // v155.1: new invoices from other phones
   setTimeout(()=>{ try{ if(!invKeyGet()) rkRoutesPull(); }catch(e){} }, 4000);   // v155.3: learned tables from the Sheet
+  setTimeout(()=>{ try{ rkPicksPull(true); }catch(e){} }, 6000);                  // v155.9: store-wide chip order
   const l = document.getElementById("lockScreen");
   l.classList.add("hidden");
   l.classList.remove("checking", "spinning", "big");
@@ -7928,7 +7929,7 @@ let rec = null, micOn = false, heardText = "";
 let micMode = "scrap";
 /* Single source of truth for the build number. Bump on EVERY change so the
    About screen always tells the user whether they're on the latest. */
-const APP_VERSION = "v155.8";
+const APP_VERSION = "v155.9";
 /* ---- tap vs hold ----
    A produce room is loud, so the short press stays exactly as it was: one
    burst, one commit, nothing running while a forklift goes past. Holding is
@@ -16374,7 +16375,131 @@ function rkSuggLearn(name, plu, tags){
   const keys = Object.keys(L);
   if(keys.length > RK_SUGG_KEEP){ keys.sort((a,b)=> (L[a].t||0) - (L[b].t||0)).slice(0, keys.length - RK_SUGG_KEEP).forEach(k=> delete L[k]); }
   try{ localStorage.setItem(KEY_RK_SUGG_LEARN, JSON.stringify(L)); }catch(e){}
+  _rkLearnDirty = true; rkLearnSoon();
+  try{ rkPicksCount(hit); }catch(e){}                // v155.9: store-wide count
 }
+/* v155.9: STORE-WIDE CHIP ORDER. Each add that rkSuggLearn recognises is
+   counted on the Sheet ("Restock Picks" tab, script v119) so every phone --
+   a new one, a wiped one, one somebody else picked up -- puts what the STORE
+   adds most first. Score = adds with a 4-week half-life (one-offs fade).
+   This phone's own adds count extra for a week (what you've been adding today
+   moves up at once, before the Sheet has heard of it).
+   - Counts wait in localStorage and go in batches; a batch keeps its id until
+     the Sheet confirms it, so a resend after a lost answer never counts twice.
+   - Pulled on open (and on return to the front, at most every 10 min).
+   - Older script (< v119): nothing is sent (an unknown action would fall
+     through to the scan sync). Chips then work exactly as v155.8.
+   - Typing never builds anything: the merged list is rebuilt only after a
+     pull or an add, and read as-is while typing. */
+const KEY_RK_PICKS   = "label_rk_picks_v1";        // { at, picks:[{key,nm,sz,plu,n,s,t}] }
+const KEY_RK_PICKS_Q = "label_rk_picks_q_v1";      // { pend:{key:{nm,sz,plu,n,t}}, fly:{batch,adds}|null, seeded }
+const RK_PICK_LOCAL_W = 2, RK_PICK_LOCAL_HL = 7;   // own adds: weight, half-life (days)
+const RK_PICK_HL = 28;                             // same half-life as the Sheet
+let _rkLearnCache = null, _rkLearnDirty = true, _rkLearnAt = 0;
+let _rkPicksVer = 0, _rkPicksBusy = false, _rkPicksT = null, _rkPicksPulled = 0;
+function rkPicksStore(){ try{ const o = JSON.parse(localStorage.getItem(KEY_RK_PICKS) || "null"); return (o && Array.isArray(o.picks)) ? o : { at:0, picks:[] }; }catch(e){ return { at:0, picks:[] }; } }
+function rkPicksQ(){ try{ const o = JSON.parse(localStorage.getItem(KEY_RK_PICKS_Q) || "null"); if(o && typeof o === "object"){ o.pend = o.pend || {}; return o; } }catch(e){} return { pend:{}, fly:null, seeded:false }; }
+function rkPicksQSave(q){ try{ localStorage.setItem(KEY_RK_PICKS_Q, JSON.stringify(q)); }catch(e){} }
+/* Learned chips, best first: store score (decayed to now) + this phone's recent adds. */
+function rkLearnEnt(){
+  const now = Date.now();
+  if(_rkLearnCache && !_rkLearnDirty){
+    if(now - _rkLearnAt > 30*60*1000) rkLearnSoon();   // just ageing: refresh in idle time, never in a keystroke
+    return _rkLearnCache;
+  }
+  const byKey = {};
+  const put = (nm, sz, plu, sc)=>{
+    const e = rkSuggEntry(nm, sz, plu); if(!e) return;
+    const k = e.key;
+    if(byKey[k]){ byKey[k].score += sc; if(!byKey[k].plu && e.plu) byKey[k].plu = e.plu; }
+    else { e.score = sc; byKey[k] = e; }
+  };
+  const P = rkPicksStore();
+  P.picks.forEach(p=>{
+    if(!p || !p.nm) return;
+    const age = Math.max(0, (now - (P.at || now)) / 864e5);
+    put(p.nm, p.sz, p.plu, (+p.s || 0) * Math.pow(0.5, age / RK_PICK_HL));
+  });
+  const L = rkSuggLearned();
+  Object.keys(L).forEach(k=>{
+    const r = L[k]; if(!r || !r.nm) return;
+    const age = Math.max(0, (now - (r.t||0)) / 864e5);
+    // every phone-learned item stays in the list (tiny floor) so nothing learned before v155.9 is lost
+    put(r.nm, r.sz, r.plu, 1e-3 * Math.min(999, r.n||1) + RK_PICK_LOCAL_W * (r.n||1) * Math.pow(0.5, age / RK_PICK_LOCAL_HL));
+  });
+  _rkLearnCache = Object.values(byKey).sort((a,b)=> b.score - a.score);
+  _rkLearnDirty = false; _rkLearnAt = now;
+  return _rkLearnCache;
+}
+let _rkLearnSoonT = null;
+function rkLearnSoon(){ if(_rkLearnSoonT) return; _rkLearnSoonT = setTimeout(()=>{ _rkLearnSoonT = null; _rkLearnDirty = true; rkLearnEnt(); }, 0); }
+function rkPicksCount(hit){
+  if(!hit || !hit.nm) return;
+  const q = rkPicksQ(), k = hit.key || (hit.nm + (hit.sz ? " " + hit.sz : "")).toLowerCase();
+  const r = q.pend[k] || { nm: hit.nm, sz: hit.sz || "", plu: hit.plu || "", n: 0, t: 0 };
+  r.n = (r.n||0) + 1; r.t = Date.now(); r.nm = hit.nm; r.sz = hit.sz || ""; if(hit.plu) r.plu = hit.plu;
+  q.pend[k] = r; rkPicksQSave(q);
+  rkPicksSoon(4000);
+}
+function rkPicksSoon(ms){ if(_rkPicksT) clearTimeout(_rkPicksT); _rkPicksT = setTimeout(()=>{ _rkPicksT = null; rkPicksFlush(); }, ms || 4000); }
+function rkPicksTake(d){
+  if(!d || !Array.isArray(d.picks)) return;
+  try{ localStorage.setItem(KEY_RK_PICKS, JSON.stringify({ at: Date.now(), picks: d.picks.slice(0, 400) })); }catch(e){}
+  _rkLearnDirty = true; _rkPicksPulled = Date.now();
+  rkLearnSoon();                                     // build now, not on the next keystroke
+}
+/* Is the Sheet new enough (v119)? Asked once per session; a failed hello just waits. */
+async function rkPicksReady(){
+  if(_rkPicksVer) return _rkPicksVer >= 119;
+  const h = await callProxy({ action:"hello" }, { timeoutMs:15000 });
+  _rkPicksVer = parseInt(String((h && h.ver) || "").replace(/\D/g,""),10) || 1;
+  return _rkPicksVer >= 119;
+}
+function rkPicksOff(){ try{ return !proxyUrl() || !!invKeyGet() || !navigator.onLine; }catch(e){ return true; } }
+async function rkPicksFlush(){
+  if(_rkPicksBusy || rkPicksOff()) return;
+  _rkPicksBusy = true;
+  try{
+    if(!(await rkPicksReady())) return;
+    let q = rkPicksQ();
+    if(!q.seeded && !q.fly){                        // once: this phone's history so far
+      const L = rkSuggLearned();
+      Object.keys(L).forEach(k=>{ const r = L[k]; if(!r || !r.nm) return;
+        const p = q.pend[k] || { nm:r.nm, sz:r.sz||"", plu:r.plu||"", n:0, t:0 };
+        p.n += Math.min(20, r.n||1); p.t = Math.max(p.t||0, r.t||0); q.pend[k] = p; });
+      q.seeded = true; rkPicksQSave(q);
+    }
+    for(let guard = 0; guard < 5; guard++){
+      q = rkPicksQ();
+      if(!q.fly){
+        const keys = Object.keys(q.pend); if(!keys.length) return;
+        const take = keys.slice(0, 150);
+        q.fly = { batch: deviceInfo().id.slice(0,8) + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+                  adds: take.map(k=> Object.assign({ key:k }, q.pend[k])) };
+        take.forEach(k=> delete q.pend[k]);
+        rkPicksQSave(q);
+      }
+      const d = await callProxy({ action:"rkPicksSync", batch: q.fly.batch, adds: q.fly.adds }, { timeoutMs:20000 });
+      if(!d || !d.ok) return;                       // keep the batch; try again later
+      const q2 = rkPicksQ(); q2.fly = null; rkPicksQSave(q2);
+      rkPicksTake(d);
+    }
+  }catch(e){ /* offline / refused: the batch waits */ }
+  finally{ _rkPicksBusy = false; }
+}
+async function rkPicksPull(force){
+  if(rkPicksOff()) return;
+  if(!force && Date.now() - _rkPicksPulled < 10*60*1000) return;
+  try{
+    if(!(await rkPicksReady())) return;
+    const q = rkPicksQ();
+    if(q.fly || Object.keys(q.pend).length || !q.seeded) return rkPicksFlush();   // the sync answers with the list
+    rkPicksTake(await callProxy({ action:"rkPicksGet" }, { timeoutMs:20000 }));
+  }catch(e){}
+}
+window.addEventListener("online", ()=> rkPicksSoon(3000));
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "visible") setTimeout(()=> rkPicksPull(false), 5000); });
+
 /* Every typed word must start a word of the suggestion (any order). Learned first
    (most used, then most recent), then the store list (starts-with first, shorter first). */
 function rkSuggFind(q){
@@ -16383,11 +16508,9 @@ function rkSuggFind(q){
   const ok = e=> qt.every((w,i)=> e.toks.some(t=> t.indexOf(w) === 0) || e.stems.some(t=> t.indexOf(qs[i]) === 0));
   const qk = String(q).trim().toLowerCase();
   const res = [], seen = new Set();
-  const L = rkSuggLearned(), now = Date.now();
-  Object.keys(L).map(k=>{ const r = L[k]; const e = rkSuggEntry(r.nm, r.sz, r.plu); if(!e) return null;
-      e.score = 1e6 + (r.n||0) * 1000 - Math.min(999, (now - (r.t||0)) / 864e5); return e; })
-    .filter(e=> e && ok(e)).sort((a,b)=> b.score - a.score)
-    .forEach(e=>{ if(!seen.has(e.key) && e.key !== qk){ seen.add(e.key); res.push(e); } });
+  // v155.9: the store's most-added items first (synced), this phone's recent adds count extra
+  rkLearnEnt().filter(ok)
+    .forEach(e=>{ if(res.length < RK_SUGG_MAX && !seen.has(e.key) && e.key !== qk){ seen.add(e.key); res.push(e); } });
   if(res.length < RK_SUGG_MAX){
     if(!_rkPool || _rkPoolDirty) rkSuggPoolSoon();               // v155.7: build/refresh in idle time
     (_rkPool || []).filter(ok).map(e=>{ const s = (e.toks[0] && e.toks[0].indexOf(qt[0]) === 0 ? 100 : 0) - e.text.length / 100; return { e, s }; })
@@ -16461,7 +16584,7 @@ function rkSuggRefresh(){
   if(!tin || !box) return;
   rkSuggKbd();
   tin.addEventListener("input", rkSuggRefresh);
-  tin.addEventListener("focus", ()=>{ if(rkSuggOn() && (!_rkPool || _rkPoolDirty)) rkSuggPoolSoon(); rkSuggRefresh(); });
+  tin.addEventListener("focus", ()=>{ if(rkSuggOn() && (!_rkPool || _rkPoolDirty)) rkSuggPoolSoon(); if(rkSuggOn() && (!_rkLearnCache || _rkLearnDirty)) rkLearnSoon(); rkSuggRefresh(); });
   const fab = document.getElementById("rkFab");                    // bar opening = about to type: build ahead
   if(fab) fab.addEventListener("pointerdown", ()=>{ if(rkSuggOn() && (!_rkPool || _rkPoolDirty)) rkSuggPoolSoon(); });
   tin.addEventListener("blur", ()=> setTimeout(()=>{ if(document.activeElement !== tin) rkSuggHide(); }, 150));

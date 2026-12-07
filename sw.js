@@ -10,7 +10,7 @@
    went on serving the first index.html it ever saw — every update invisible
    until you cleared site data. The comment next to the fetch handler said the
    shell "barely changes", which was wrong the day it was written. */
-const CACHE = "catcaddy-v155.7-2026-12-06";
+const CACHE = "catcaddy-v155.8-2026-12-06";
 const SHELL = [
   "./",
   "./index.html",
@@ -33,21 +33,42 @@ const SHELL = [
   "https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"
 ];
 
-const CDN_WAIT = 8000;   // v155.4: max wait for an uncached shell library
+const CDN_WAIT = 3000;   // v155.8: 8 s -> 3 s. Max wait for an uncached shell library
+                        // (only matters with bars but no data: real offline fails at once)
 
+/* v155.8: an update must never LOSE a file the phone already had.
+   Every ship makes a new cache; activate then deletes the old one. If the
+   phone updated somewhere with weak signal, a file that failed to download
+   (the two CDN libraries above all) went missing from the new cache, and every
+   later open with no data sat on a blank screen waiting for it. Now a file
+   that won't download is copied over from the previous cache instead.
+   The app document itself is different: an old index.html in a new cache
+   would make the page reload itself forever (the updater sees the new build
+   name). So if the document can't be fetched, the install fails and the old
+   worker keeps running; the browser simply tries the update again later. */
+const MUST_FETCH = ["./", "./index.html"];
 self.addEventListener("install", e=>{
-  e.waitUntil(
-    caches.open(CACHE).then(c=>
-      // Don't let one dead CDN URL fail the whole install.
-      // v155.4: our own files are fetched past the browser/GitHub-Pages HTTP
-      // cache ({cache:"reload"}). The document is now served from THIS cache
-      // first, so the copy precached here must be the build that just shipped.
-      Promise.all(SHELL.map(u=>{
-        const own = !/^https?:/.test(u);
-        return c.add(own ? new Request(u, { cache:"reload" }) : u).catch(()=>null);
-      }))
-    ).then(()=>self.skipWaiting())
-  );
+  e.waitUntil((async ()=>{
+    const c = await caches.open(CACHE);
+    const olds = (await caches.keys()).filter(k=> k !== CACHE);
+    const fromOld = async u=>{
+      for(const k of olds){
+        try{ const hit = await (await caches.open(k)).match(u); if(hit){ await c.put(u, hit); return true; } }catch(_){}
+      }
+      return false;
+    };
+    await Promise.all(SHELL.map(async u=>{
+      const own = !/^https?:/.test(u);
+      try{
+        // v155.4: our own files past the browser/GitHub-Pages HTTP cache
+        await c.add(own ? new Request(u, { cache:"reload" }) : u);
+      }catch(err){
+        if(MUST_FETCH.indexOf(u) >= 0) throw err;      // keep the old worker; retry later
+        await fromOld(u);                               // keep last version's copy
+      }
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", e=>{
@@ -143,8 +164,14 @@ self.addEventListener("fetch", e=>{
   e.respondWith(
     caches.match(req).then(hit=>{
       if(hit) return hit;
-      const f = fetch(req).then(r=>{
-        if(r.ok && url.hostname.includes("cdnjs")){
+      // v155.8: a <script> tag asks in no-cors mode and gets an "opaque" answer
+      // (ok is always false), so a library missing from the cache was NEVER
+      // stored again at run time -- it stayed missing until the next ship's
+      // install. Ask cdnjs in cors mode instead (it allows it): a real, cacheable
+      // answer, and one a script tag accepts.
+      const cdn = url.hostname.includes("cdnjs");
+      const f = (cdn ? fetch(req.url, { mode:"cors", credentials:"omit" }) : fetch(req)).then(r=>{
+        if(r.ok && cdn){
           const copy = r.clone();
           return caches.open(CACHE).then(c=>c.put(req, copy)).then(()=> r, ()=> r);
         }

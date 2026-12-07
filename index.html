@@ -1356,7 +1356,11 @@
   .rk-fabwrap.has-sugg .rk-micfab{display:none}
   .rk-sg{flex:none;height:40px;padding:0 13px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:var(--paper);
     font:600 13px var(--sans);display:flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.35);cursor:pointer}
-  .rk-sg:first-child{border-color:var(--laser)}
+  .rk-sg:first-of-type{border-color:var(--laser)}
+  /* v155.8: the word every chip shares, once, in front (not a button) */
+  .rk-sg-h{flex:none;height:40px;display:flex;align-items:center;padding:0 10px 0 11px;border-radius:20px;
+    background:color-mix(in srgb, var(--ink) 88%, transparent);color:var(--muted);font:700 13px var(--sans);white-space:nowrap;pointer-events:none}
+  body.pc .rk-sg-h{background:none;padding-left:0}
   .rk-sg-t{font-size:10px;font-weight:800;color:var(--tc)}
   .rk-sg-s{font-family:var(--mono);font-size:11px;color:var(--muted)}
   /* v155.6: Deleted today */
@@ -2543,7 +2547,7 @@
        older one is still alive it hands Chrome the OLD manifest — no id, still
        called "Label" — so Chrome keeps recognising the app it already has. A
        different URL is a different cache entry, so this one cannot be stale. -->
-  <link rel="manifest" href="./manifest.json?v=155.7">
+  <link rel="manifest" href="./manifest.json?v=155.8">
   <meta name="theme-color" content="#14171A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -5720,8 +5724,43 @@ function lockTyped(){
   const p = document.getElementById("lockPass"), k = document.getElementById("lockKeyIn");
   return !!((p && p.value) || (k && k.value));
 }
+/* v155.8: BOOT probe. Opening with bars but no data was slow and we couldn't
+   see why from here. One Errors row (sent when there's signal again, max once
+   per 6 h per kind) when: the page took > 2 s to reach the first screen, the
+   two scanner/barcode libraries are missing (a blank-screen wait before the
+   app can draw), or Open waited > 3 s for the Sheet. Remove once confirmed. */
+function bootProbeLibs(){
+  const miss = [];
+  if(typeof Html5Qrcode === "undefined") miss.push("html5-qrcode");
+  if(typeof JsBarcode === "undefined") miss.push("JsBarcode");
+  return miss;
+}
+function bootProbeCtx(){
+  let sw = "none"; try{ sw = navigator.serviceWorker && navigator.serviceWorker.controller ? "on" : "off"; }catch(e){}
+  let net = ""; try{ const c = navigator.connection; if(c) net = (c.effectiveType||"") + (c.downlink != null ? " " + c.downlink + "Mb" : ""); }catch(e){}
+  return "online " + (navigator.onLine ? "yes" : "no") + (net ? " (" + net + ")" : "") + " | sw " + sw;
+}
+function bootProbeStart(path){
+  try{
+    const ms = Math.round(performance.now()), miss = bootProbeLibs();
+    if(miss.length) probeLog("BOOT", "libs missing", miss.join("+") + " | first screen " + ms + " ms | " + path + " | " + bootProbeCtx(), "libs|" + miss.join("+"));
+    else if(ms > 2000) probeLog("BOOT", "slow open", "first screen " + ms + " ms | " + path + " | " + bootProbeCtx(), "slow|" + path);
+  }catch(e){}
+}
+function bootProbeUnlock(ms, r){
+  try{
+    if(ms <= 3000) return;
+    probeLog("BOOT", "slow unlock", "Open waited " + Math.round(ms) + " ms for the Sheet | " +
+      (r ? (r.ok ? (r.offline ? "used saved password" : "ok") : (r.code || "refused")) : "no answer") +
+      " | saved password " + (localStorage.getItem(KEY_PWHASH) ? "yes" : "no") + " | " + bootProbeCtx(), "unlock");
+  }catch(e){}
+}
 async function bootLock(){
   try{ document.getElementById("lockSub").textContent = rotLine(BOOT_LINES, "boot"); }catch(e){}
+  setTimeout(()=>{                                     // after bootLock picked a screen
+    const l = document.getElementById("lockScreen");
+    bootProbeStart(invKeyGet() ? "key" : (l && !l.classList.contains("hidden")) ? "lock" : "open");
+  }, 0);
   // v155.2: a computer whose browser was closed starts signed out
   if(isComputer()){
     let live = false; try{ live = !!sessionStorage.getItem(KEY_PCSESS); }catch(e){}
@@ -5925,7 +5964,28 @@ document.getElementById("lockGo").addEventListener("click", async ()=>{
   }
 
   try{
-    const [d] = await Promise.all([ tryUnlock(p), forwardMorph() ]);
+    /* v155.8: a password that matches the one saved on this phone opens at
+       once; the Sheet check runs behind (same as a remembered phone in
+       bootLock). With bars but no data, Open used to wait up to 20 s for the
+       Sheet before trying the saved copy. A refusal still locks it again.
+       A phone that has never opened here still needs the Sheet (10 s cap). */
+    const cached = await passwordMatchesCache(p);
+    const _t0 = performance.now();
+    const check = cached ? Promise.resolve({ ok:true, cached:true })
+      : tryUnlock(p, BOOT_CHECK_MS).then(r=>{ bootProbeUnlock(performance.now() - _t0, r); return r; },
+                                          e=>{ bootProbeUnlock(performance.now() - _t0, null); throw e; });
+    const [d] = await Promise.all([ check, forwardMorph() ]);
+    // Behind the open: the Sheet still has the last word.
+    const bgCheck = ()=>{
+      if(!cached || !navigator.onLine) return;
+      tryUnlock(p, BOOT_CHECK_MS).then(r=>{
+        if(!r || r.ok || !r.code) return;                // ok, or the Sheet couldn't be reached
+        if(lockVisible()) return;                        // locked by something else meanwhile
+        localStorage.removeItem(KEY_UNLOCK);
+        localStorage.removeItem(KEY_PWHASH);
+        showLock(r.code === "PENDING" ? "This phone isn't approved yet." : "The password has changed.");
+      }).catch(()=>{});
+    };
     ring.classList.remove("pulse");
     if(d && d.ok){
       localStorage.setItem(KEY_UNLOCK, p);
@@ -5939,7 +5999,7 @@ document.getElementById("lockGo").addEventListener("click", async ()=>{
       await lockDelay(150);
       ring.style.transition = "transform .55s ease, opacity .55s ease";   // 3) then the ring expands + fades
       ring.style.transform = "scale(1.25)"; ring.style.opacity = "0";
-      setTimeout(openApp, CAT_YAY_MS);
+      setTimeout(()=>{ openApp(); bgCheck(); }, CAT_YAY_MS);
     } else {
       const msg = d && d.code === "BADPASS" ? "That's not it — try again."
                 : d && d.code === "OFFLINE" ? "No signal — connect once to set up this phone."
@@ -7868,7 +7928,7 @@ let rec = null, micOn = false, heardText = "";
 let micMode = "scrap";
 /* Single source of truth for the build number. Bump on EVERY change so the
    About screen always tells the user whether they're on the latest. */
-const APP_VERSION = "v155.7";
+const APP_VERSION = "v155.8";
 /* ---- tap vs hold ----
    A produce room is loud, so the short press stays exactly as it was: one
    burst, one commit, nothing running while a forklift goes past. Holding is
@@ -16336,6 +16396,32 @@ function rkSuggFind(q){
   }
   return res.slice(0, RK_SUGG_MAX);
 }
+/* v155.8: STYLE B CHIPS. Typing "mushrooms" gave "Mushrooms Bulk",
+   "Mushrooms Button 227g", "PC Cremini Mushrooms 227g" -- the same word in
+   every chip. Now the words the typing matched show ONCE, in front, as plain
+   text; each chip shows only what's different ("Bulk", "Button 227g",
+   "PC Cremini 227g"). The chip still fills the FULL name. Only when every
+   chip matched the very same words; otherwise (or a single chip) they stay
+   whole. A chip that IS just those words keeps its full name. */
+function rkSuggGroup(q, list){
+  if(!list || list.length < 2) return null;
+  const qt = rkSuggToks(q); if(!qt.length) return null;
+  const qs = qt.map(stem);
+  const hits = w=>{ const ts = rkSuggToks(w); return ts.some(t=> qt.some((x,i)=> t.indexOf(x) === 0 || stem(t).indexOf(qs[i]) === 0)); };
+  let headWords = null, headKey = null;
+  const rest = [];
+  for(const e of list){
+    const words = String(e.nm||"").split(/\s+/).filter(Boolean);
+    const hit = words.filter(hits);
+    if(!hit.length) return null;
+    const key = hit.map(w=> rkSuggToks(w).map(stem).join(" ")).join("|");
+    if(headKey === null){ headKey = key; headWords = hit; }
+    else if(key !== headKey) return null;                 // matched different words: keep whole chips
+    rest.push(words.filter(w=> !hits(w)).join(" "));
+  }
+  if(rest.every(r=> !r)) return null;
+  return { head: headWords.join(" "), rest: rest.map((r,i)=> r || list[i].nm) };
+}
 let _rkSuggList = [];
 function rkSuggHide(){
   const box = document.getElementById("rkSugg"); if(box){ box.classList.remove("show"); box.innerHTML = ""; }
@@ -16350,11 +16436,13 @@ function rkSuggRender(){
   const list = rkSuggFind(v);
   if(!list.length){ rkSuggHide(); return; }
   _rkSuggList = list;
-  box.innerHTML = list.map((e,i)=>{
+  const grp = rkSuggGroup(v, list);                 // v155.8: shared word shown once
+  box.innerHTML = (grp ? '<span class="rk-sg-h" aria-hidden="true">'+esc(grp.head)+'</span>' : '') + list.map((e,i)=>{
     let tid = ""; try{ tid = tableFor(e.text, e.plu, nmNormalize(e.text).tags); }catch(x){}
     const t = RK_BY_ID[tid];
-    return '<button type="button" class="rk-sg" role="option" data-i="'+i+'"'+(t ? ' style="--tc:'+t.tc+'"' : '')+'>'+
-      (t ? '<span class="rk-sg-t">'+esc(t.g)+'</span>' : '')+esc(e.nm)+(e.sz ? '<span class="rk-sg-s">'+esc(e.sz)+'</span>' : '')+'</button>';
+    const label = grp ? grp.rest[i] : e.nm;
+    return '<button type="button" class="rk-sg" role="option" data-i="'+i+'" aria-label="'+esc(e.text)+'"'+(t ? ' style="--tc:'+t.tc+'"' : '')+'>'+
+      (t ? '<span class="rk-sg-t">'+esc(t.g)+'</span>' : '')+(label ? esc(label) : '')+(e.sz ? '<span class="rk-sg-s">'+esc(e.sz)+'</span>' : '')+'</button>';
   }).join("");
   box.scrollLeft = 0;
   box.classList.add("show");
@@ -17332,6 +17420,42 @@ function rkSelToggle(id){
    for 150 ms — the release click comes at once, if at all (the row is redrawn
    under the finger, so often there's none); a person's next tap can't be that
    fast, so a real tap is never swallowed. */
+/* v155.8: KEYBOARD UP = THE LIST IS NOT A BUTTON. While the add bar is open
+   (typing, or the # keypad for a row's count) a tap on the Restock list only
+   closes the keyboard and rolls the bar down -- it never claims, deletes,
+   edits, opens a table or starts a long-press. The tap-off scrim already did
+   this when it was on top; this guard holds even if something sits above it or
+   it isn't showing. A drag (scroll) is not a tap and leaves the keyboard up.
+   Phones only: the computer's bar never rolls up and has no keyboard. */
+var _rkKbGuard = false;
+function rkBarTyping(){
+  if(typeof pcOn === "function" && pcOn()) return false;
+  const bar = document.getElementById("rkAddbar");
+  const a = document.activeElement;
+  return !!((bar && bar.classList.contains("open")) || (a && (a.id === "rkTin" || a.id === "rkQty")));
+}
+(function rkKbGuardWire(){
+  const host = document.getElementById("rkTables"); if(!host) return;
+  host.addEventListener("pointerdown", e=>{
+    _rkKbGuard = rkBarTyping();
+    if(_rkKbGuard) e.stopPropagation();            // no long-press timer
+  }, true);
+  host.addEventListener("click", e=>{
+    if(!_rkKbGuard && !rkBarTyping()) return;
+    _rkKbGuard = false;
+    e.preventDefault(); e.stopPropagation();       // Claim / # / bin / heading never fire
+    rkCloseBar();
+  }, true);
+  // The scrim must be up whenever the bar's fields have the keyboard.
+  ["rkTin","rkQty"].forEach(id=>{
+    const el = document.getElementById(id); if(!el) return;
+    el.addEventListener("focus", ()=>{
+      if(typeof pcOn === "function" && pcOn()) return;
+      const bar = document.getElementById("rkAddbar"); if(!bar || !bar.classList.contains("open")) return;
+      const sc = document.getElementById("rkScrim"); if(sc) sc.classList.add("show");
+    });
+  });
+})();
 var _rkEatArm = false, _rkEatTill = 0;
 function rkEatClick(){ _rkEatArm = true; _rkEatTill = 0; }
 window.addEventListener("pointerup", ()=>{ if(_rkEatArm){ _rkEatArm = false; _rkEatTill = Date.now() + 150; } }, true);

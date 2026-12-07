@@ -2331,6 +2331,19 @@
   .pg-secbody{padding:11px;background:color-mix(in srgb,var(--rc) 8%,transparent)}
   .pg-secbody .pg-mango{margin-top:9px}
   .pg-secbody .pg-podcount{margin:0 0 9px}
+  /* v155.10: fold any card to its heading + "Collapse all" / "+ Seasonal Pod" row */
+  .pg-run-h[data-fold]{cursor:pointer;-webkit-user-select:none;user-select:none}
+  .pg-fold-caret{flex:none;width:12px;font-size:11px;line-height:1;color:var(--muted)}
+  .pg-folded > .pg-secbody,.pg-folded > .pg-ends{display:none}
+  .pg-folded > .pg-run-h{border-bottom:0}
+  .pg-tools{display:flex;align-items:center;gap:8px;margin:6px 0 2px}
+  .pg-tool{height:34px;border:1px solid var(--line);background:var(--surface-2);color:var(--paper-dim);border-radius:9px;
+    padding:0 12px;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.02em;cursor:pointer;white-space:nowrap}
+  .pg-tool:active{background:var(--surface)}
+  .pg-tool[hidden]{display:none}
+  .pg-tool.pg-foldall{margin-left:auto}
+  #pgSeasonOnBtn{color:#C86DD7;border-color:color-mix(in srgb,#C86DD7 45%,transparent)}
+  body.light #pgSeasonOnBtn{color:color-mix(in srgb,#C86DD7 70%,#000)}
   /* short-list suggestions in the planogram finder */
   .pg-shorthdr{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin:11px 2px 5px}
   .pg-shortrow{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:7px;cursor:pointer}
@@ -2547,7 +2560,7 @@
        older one is still alive it hands Chrome the OLD manifest — no id, still
        called "Label" — so Chrome keeps recognising the app it already has. A
        different URL is a different cache entry, so this one cannot be stale. -->
-  <link rel="manifest" href="./manifest.json?v=155.9">
+  <link rel="manifest" href="./manifest.json?v=155.10">
   <meta name="theme-color" content="#14171A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3210,19 +3223,28 @@
       <input id="pgFind" placeholder="Find an item's location on the floor" autocomplete="off" oninput="pgDoFind(this.value)">
     </div>
     <div class="pg-findres" id="pgFindRes"></div>
+    <!-- v155.10: board tools -->
+    <div class="pg-tools">
+      <button class="pg-tool" id="pgSeasonOnBtn" type="button" onclick="pgSeasonSet(true)">+ Seasonal Pod</button>
+      <button class="pg-tool pg-foldall" id="pgFoldAll" type="button" onclick="pgFoldAllTap()" aria-pressed="false">Collapse all</button>
+    </div>
 
     <div id="pgAttPod1b"></div>
-    <div class="pg-seccard" style="--rc:#9C7CE0"><div class="pg-run-h"><span class="pg-run-tag">POD <b>1</b></span><span class="pg-run-name">As it sits</span><button class="pg-menubtn" type="button" onclick="pgMenu(event,'sec-pod1')" aria-label="Pod 1 options"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button></div><div class="pg-secbody"><div class="pg-grid2" id="pgPod1"></div><div class="pg-mango" id="pgMango"></div></div></div>
+    <div class="pg-seccard" style="--rc:#9C7CE0"><div class="pg-run-h" data-fold="pod1"><span class="pg-fold-caret" aria-hidden="true">&#9662;</span><span class="pg-run-tag">POD <b>1</b></span><span class="pg-run-name">As it sits</span><button class="pg-menubtn" type="button" onclick="pgMenu(event,'sec-pod1')" aria-label="Pod 1 options"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button></div><div class="pg-secbody"><div class="pg-grid2" id="pgPod1"></div><div class="pg-mango" id="pgMango"></div></div></div>
 
     <div id="pgAttPod1a"></div>
     <div id="pgAttPod2b"></div>
-    <div class="pg-seccard" style="--rc:#A9CC3E"><div class="pg-run-h"><span class="pg-run-tag">POD <b>2</b></span><span class="pg-run-name">Numbered pods</span><button class="pg-toggle" type="button" style="display:none" onclick="document.getElementById('pgPodCount').classList.toggle('open')" aria-label="Pod count"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button><button class="pg-menubtn" type="button" onclick="pgMenu(event,'sec-pod2')" aria-label="Pod 2 options"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button></div><div class="pg-secbody"><div class="pg-podcount" id="pgPodCount"><button data-n="4" type="button" onclick="pgSetPods(4)">4 pods</button><button data-n="6" type="button" onclick="pgSetPods(6)">6 pods</button><button data-n="8" type="button" onclick="pgSetPods(8)">8 pods</button></div><div class="pg-podgrid" id="pgPod2"></div></div></div>
+    <div class="pg-seccard" style="--rc:#A9CC3E"><div class="pg-run-h" data-fold="pod2"><span class="pg-fold-caret" aria-hidden="true">&#9662;</span><span class="pg-run-tag">POD <b>2</b></span><span class="pg-run-name">Numbered pods</span><button class="pg-toggle" type="button" style="display:none" onclick="document.getElementById('pgPodCount').classList.toggle('open')" aria-label="Pod count"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button><button class="pg-menubtn" type="button" onclick="pgMenu(event,'sec-pod2')" aria-label="Pod 2 options"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button></div><div class="pg-secbody"><div class="pg-podcount" id="pgPodCount"><button data-n="4" type="button" onclick="pgSetPods(4)">4 pods</button><button data-n="6" type="button" onclick="pgSetPods(6)">6 pods</button><button data-n="8" type="button" onclick="pgSetPods(8)">8 pods</button></div><div class="pg-podgrid" id="pgPod2"></div></div></div>
 
     <div id="pgAttPod2a"></div>
+    <!-- v155.10: Seasonal Pod (only while switched on) -->
+    <div id="pgAttPod3b"></div>
+    <div class="pg-seccard" id="pgSecPod3" style="--rc:#C86DD7" hidden><div class="pg-run-h" data-fold="pod3"><span class="pg-fold-caret" aria-hidden="true">&#9662;</span><span class="pg-run-tag">POD <b>S</b></span><span class="pg-run-name">Seasonal Pod</span><button class="pg-menubtn" type="button" onclick="pgMenu(event,'sec-pod3')" aria-label="Seasonal Pod options"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button></div><div class="pg-secbody"><div class="pg-podgrid" id="pgPod3"></div></div></div>
+    <div id="pgAttPod3a"></div>
     <div class="pg-eyebrow">ENDCAPS</div>
     <div id="pgRuns"></div>
 
-    <div class="pg-seccard" style="--rc:#2FC0C0"><div class="pg-run-h"><span class="pg-run-tag">CASE <b>LOTS</b></span><span class="pg-run-name">Bulk floor</span><button class="pg-menubtn" type="button" onclick="pgMenu(event,'sec-lots')" aria-label="Case Lots options"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button></div><div class="pg-secbody"><div id="pgLots"></div></div></div>
+    <div class="pg-seccard" style="--rc:#2FC0C0"><div class="pg-run-h" data-fold="lots"><span class="pg-fold-caret" aria-hidden="true">&#9662;</span><span class="pg-run-tag">CASE <b>LOTS</b></span><span class="pg-run-name">Bulk floor</span><button class="pg-menubtn" type="button" onclick="pgMenu(event,'sec-lots')" aria-label="Case Lots options"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button></div><div class="pg-secbody"><div id="pgLots"></div></div></div>
 
     <div class="pg-dock" id="pgDock">
       <span class="pg-sd"></span>
@@ -4757,7 +4779,7 @@ function showView(name){
   if(name==="list"){ renderList(); dbAutoRefresh(false); }
   if(name==="sales"){ renderWeekTabs(); renderSales(); }
   if(name==="scrap"){ maybeResumeWip(); renderLists(); scrapAutoSync(); scrapSharePull(); }
-  if(name==="restock"){ renderRestock(); rkBumpItemViews(); rkPull(); rkStartPoll(); dbAutoRefresh(false); }
+  if(name==="restock"){ renderRestock(); rkBumpItemViews(); rkPull(); rkStartPoll(); dbAutoRefresh(false); rkPgFresh(); }
   if(name==="handoff"){ ensureBadgePermission(); hoMarkSeen(); renderHandoff(); hoPull(); hoStartPoll(); renderHoIcon(); }
   if(name==="planogram"){ renderPlanogram(); pgPull(); pgStartPoll(); }
   if(name==="product"){
@@ -7929,7 +7951,7 @@ let rec = null, micOn = false, heardText = "";
 let micMode = "scrap";
 /* Single source of truth for the build number. Bump on EVERY change so the
    About screen always tells the user whether they're on the latest. */
-const APP_VERSION = "v155.9";
+const APP_VERSION = "v155.10";
 /* ---- tap vs hold ----
    A produce room is loud, so the short press stays exactly as it was: one
    burst, one commit, nothing running while a forklift goes past. Holding is
@@ -14430,10 +14452,18 @@ const RK_TABLES = [
   { id:"root",   name:"Root Veg & Onions",         run:"RUN 5", tc:"#D9544D", g:"R", kind:"run" },
   { id:"pod1",   name:"Pod 1",                       run:"POD 1", tc:"#E7C338", g:"1", kind:"loc" },
   { id:"pod2",   name:"Pod 2",                       run:"POD 2", tc:"#A9CC3E", g:"2", kind:"loc" },
+  { id:"pod3",   name:"Seasonal Pod",                run:"SEASONAL", tc:"#C86DD7", g:"S", kind:"loc" },   // v155.10: only while on (or still holding items)
   { id:"lots",   name:"Case Lots",                  run:"LOTS",  tc:"#2FC0C0", g:"L", kind:"loc" },
   { id:"fridge", name:"Wet Case",         run:"OTHER", tc:"#8c7cf0", g:"\u2744", kind:"fridge" }
 ];
 const RK_BY_ID = {}; RK_TABLES.forEach(t=>RK_BY_ID[t.id]=t);
+/* v155.10: the Seasonal Pod table shows while the Planogram has it switched on,
+   or while Restock items are still filed to it (so nothing is ever hidden). */
+function rkSeasonShown(){
+  try{ if(typeof pgState !== "undefined" && pgState && pgState.pod3on) return true; }catch(e){}
+  try{ return ((rkState && rkState.items) || []).some(x=> x && x.table === "pod3" && !(typeof rkIsTombed === "function" && rkIsTombed(x))); }catch(e){ return false; }
+}
+function rkTablesShown(){ const on = rkSeasonShown(); return RK_TABLES.filter(t=> t.id !== "pod3" || on); }
 
 /* ---------- routing ----------
    1. Taught map (trainer) wins — keyed by PLU, else name. "none" = not carried.
@@ -15140,6 +15170,7 @@ function commitRestockSpoken(text){
   let forced = "";
   if(/\bpod\s*(1|one)\b/i.test(t)){ forced="pod1"; t=t.replace(/\bpod\s*(1|one)\b/ig," "); }
   else if(/\bpod\s*(2|two)\b/i.test(t)){ forced="pod2"; t=t.replace(/\bpod\s*(2|two)\b/ig," "); }
+  else if(/\b(seasonal\s*pods?|pod\s*(3|three))\b/i.test(t)){ forced="pod3"; t=t.replace(/\b(seasonal\s*pods?|pod\s*(3|three))\b/ig," "); }   // v155.10
   else if(/\bend\s*caps?\b/i.test(t)){ forced="__ec__"; t=t.replace(/\bend\s*caps?\b/ig," "); }
   else if(/\bcase\s*lots?\b/i.test(t)){ forced="lots"; t=t.replace(/\bcase\s*lots?\b/ig," "); }
   const chunks = t.split(/\s+(?:and|then|also|plus)\s+|[,;]+/i).map(s=>s.trim()).filter(Boolean);
@@ -15239,6 +15270,7 @@ function pgLocationsFor(name, tags){
   const out = [];
   (s.pod1||[]).forEach(p=>{ if(!p) return; if(pgHitAll(p.name, toks) || pgArr3(p.extra).some(x=>pgHitAll(x,toks))) out.push({kind:"pod", id:"pod1", label:"Pod 1"}); });
   (s.pod2||[]).forEach(v=>{ if(pgArr3(v).some(x=>pgHitAll(x,toks))) out.push({kind:"pod", id:"pod2", label:"Pod 2"}); });
+  if(s.pod3on) (s.pod3||[]).slice(0, +s.pod3N || 8).forEach(v=>{ if(pgArr3(v).some(x=>pgHitAll(x,toks))) out.push({kind:"pod", id:"pod3", label:"Seasonal Pod"}); });   // v155.10
   (s.runs||[]).forEach((r,ri)=>{ ["wet","hmr"].forEach(function(end){ (r[end]||[]).forEach(function(v){ if(pgHitAll(v, toks)){
     const tid = RK_RUN_IDS[ri] || "root";
     out.push({kind:"endcap", ri:ri, end:end, slot:v, table:tid, label:(RK_BY_ID[tid]?RK_BY_ID[tid].name:("Run "+(ri+1)))+" \u2014 endcap"});
@@ -15366,7 +15398,7 @@ function rkBuildTsheet(ask){
   }
   // v155: each run is a segmented row -- table | H | W (that run's HMR / Wet Case
   // endcap). Pods, Case Lots and Wet Case have no endcaps: full-width row.
-  RK_TABLES.forEach(function(t){
+  rkTablesShown().forEach(function(t){
     const on = (!ask && rkPinned && cur===t.id);
     const runRow = t.kind === "run";
     html += '<div class="rk-trow'+(runRow?' rk-trun':'')+'">'+
@@ -15417,11 +15449,25 @@ function rkPickTable(id, end){
 function rkOpenTsheet(){ rkBuildTsheet(); const s=document.getElementById("rkTsheet"); if(s) s.classList.add("show"); const sc=document.getElementById("rkScrim"); if(sc) sc.classList.add("show"); }
 function rkCloseTsheet(){ const s=document.getElementById("rkTsheet"); if(s) s.classList.remove("show"); }
 function rkToggleTsheet(){ const s=document.getElementById("rkTsheet"); if(s && s.classList.contains("show")) rkCloseTsheet(); else rkOpenTsheet(); }
+/* v155.10: the first "+" after opening Restock raised no keyboard. The bar grows
+   from a 56px circle to full width, and the text box was focused while it was
+   still ~0px wide -- phones won't raise a keyboard for that (same cause as the
+   qty pill, see rkEditQty). Now the bar snaps to full width with no animation,
+   the box is laid out, and it's focused inside the tap itself; the animation
+   comes back for the next time. The late re-focus stays as a backup. */
 function rkOpenBar(skipFocus){
-  const bar=document.getElementById("rkAddbar"); if(bar) bar.classList.add("open");
+  const bar=document.getElementById("rkAddbar");
+  const snap = !!(bar && !skipFocus && !bar.classList.contains("open"));
+  if(bar){ if(snap) bar.classList.add("rk-nosnap"); bar.classList.add("open"); }
   const sc=document.getElementById("rkScrim"); if(sc) sc.classList.add("show");
   document.documentElement.classList.add("rk-typing");   // hide sub-tabs + top counters, lift bar
-  const tin=document.getElementById("rkTin"); if(tin && !skipFocus){ tin.focus(); setTimeout(function(){ tin.focus(); }, 260); }
+  const tin=document.getElementById("rkTin");
+  if(tin && !skipFocus){
+    void tin.offsetWidth;                                  // lay the box out at full width before focusing
+    try{ tin.focus({ preventScroll:true }); }catch(e){ tin.focus(); }
+    setTimeout(function(){ if(document.activeElement !== tin && bar && bar.classList.contains("open")) tin.focus(); }, 260);
+  }
+  if(snap) requestAnimationFrame(function(){ requestAnimationFrame(function(){ bar.classList.remove("rk-nosnap"); }); });
 }
 function rkCloseBar(){
   rkCloseBar0();
@@ -15566,7 +15612,7 @@ function renderRestock(){
   if(rkFilter==="unclaimed") viewItems = items.filter(x=>!x.claimId);
   else if(rkFilter==="mine") viewItems = items.filter(x=>rkIsMine(x, me));
   const host = document.getElementById("rkTables");
-  const _rkOrder = RK_TABLES.slice().sort((a,b)=>{ const ea=viewItems.filter(x=>x.table===a.id).length===0, eb=viewItems.filter(x=>x.table===b.id).length===0; return ea===eb?0:(ea?1:-1); });
+  const _rkOrder = rkTablesShown().sort((a,b)=>{ const ea=viewItems.filter(x=>x.table===a.id).length===0, eb=viewItems.filter(x=>x.table===b.id).length===0; return ea===eb?0:(ea?1:-1); });
   if(host) host.innerHTML = _rkOrder.map(t=>{
     let list = viewItems.filter(x=>x.table===t.id);
     if(rkQTokens.length) list = list.filter(x=>{
@@ -16167,7 +16213,7 @@ function rkTrainRender(){
   const cur = rkRoutes()[rkRouteKey(it.name, it.plu)] || "";
   const suggest = cur || tableFor(it.name, it.plu);
   prog.textContent = rkTrainDone()+" trained \u00b7 "+(rkTrItems.length - rkTrIdx)+" left";
-  const tbls = RK_TABLES.map(t=>{ const on=cur?cur===t.id:false, sug=!cur&&suggest===t.id;
+  const tbls = rkTablesShown().map(t=>{ const on=cur?cur===t.id:false, sug=!cur&&suggest===t.id;
     return '<button class="rk-tr-tbl'+(on?' on':'')+(sug?' sug':'')+'" style="--tc:'+t.tc+'" onclick="rkTrainPick(\''+t.id+'\')"><span class="rk-tr-dot"></span><b>'+esc(t.name)+'</b><small>'+esc(t.run)+'</small></button>'; }).join("");
   const curLabel = cur==="none" ? "Not in store" : (RK_BY_ID[cur] ? RK_BY_ID[cur].name : "");
   body.innerHTML =
@@ -16262,6 +16308,26 @@ function rkSzLabel(w){
   const pb = packBadge(w); return pb || w;
 }
 function rkSuggToks(s){ return pluTokens(s).filter(Boolean); }
+/* v155.10: a chip's size, from wherever the row keeps it. The first value that
+   reads as a size wins: PackWeight, Size, the "227.000G" inside a Pack/Size
+   like "1x227.000G", then the built-in catalogue's copy of the barcode.
+   Nothing size-like -> the old answer (PackWeight, else Size), unchanged. */
+function rkSzPick(cands){
+  for(let c of cands){
+    c = String(c||"").trim(); if(!c) continue;
+    const m = c.match(/(\d+(?:\.\d+)?)\s*[x\u00d7]\s*(\d+(?:\.\d+)?\s*(?:kg|lbs?|oz|ml|g|l))\b/i);
+    if(m && +m[2].replace(/[^\d.]/g,"") > 0) return m[2].replace(/\s+/g,"");
+    if(/\d\s*(kg|lbs?|oz|ml|g|l|pk|ct)\b/i.test(c) || /^\d+\s*(pack|count)$/i.test(c)) return c;
+  }
+  return String(cands[0]||"").trim() || String(cands[1]||"").trim();
+}
+function rkCatSize(code){
+  try{
+    code = String(code||"").replace(/\D/g,""); if(!code) return "";
+    const c = catalogByCode(code) || catalogByCode("0"+code) || catalogByCode(code.replace(/^0+/,""));
+    return (c && c.size) || "";
+  }catch(e){ return ""; }
+}
 function rkSuggEntry(nm, sz, plu){
   nm = String(nm||"").replace(/\s+/g," ").trim(); sz = rkSzLabel(sz);
   if(!nm) return null;
@@ -16278,6 +16344,7 @@ function rkSuggEntry(nm, sz, plu){
    (same answers as isStorePlu / isStoreCode), and it's rebuilt only when the DB
    changes (dbSet / savePlu), in idle time -- never inside a keystroke. */
 let _rkPool = null, _rkPoolDirty = true, _rkPoolT = null, _rkPoolJob = 0;
+var _rkPoolNm = null;   // v155.10: name (lower case) -> the one size the store list has for it ("" = more than one)
 function rkSuggPoolDirty(){ _rkPoolDirty = true; if(_rkPool) rkSuggPoolSoon(); }
 /* Rebuild in idle time, in slices of ~8 ms, so a phone never stalls on it. */
 function rkSuggPoolSoon(){
@@ -16293,7 +16360,8 @@ function rkSuggPoolSoon(){
       while(i < src.length && performance.now() - t0 < 8){ rkSuggPoolAdd(out, seen, src[i++]); }
       if(i < src.length){ setTimeout(step, 0); return; }
       _rkPoolT = null;
-      _rkPool = out;
+      _rkPool = out; _rkPoolNm = null;
+      _rkLearnDirty = true; rkLearnSoon();                  // v155.10: learned chips borrow sizes from the new list
       if(_rkPoolDirty) rkSuggPoolSoon(); else rkSuggRefresh();
     };
     setTimeout(step, 0);                                   // reading the DB was this tick's work
@@ -16318,8 +16386,8 @@ function rkSuggPoolSrc(){
   for(const k in bm){ if(bm[k] && storeVal(bm[k].store) === true) stBc.add(String(k).replace(/^0+/,"")); }
   const bcStore = c=>{ c = String(c||"").replace(/\D/g,""); return !!c && stBc.has(c.replace(/^0+/,"")); };
   try{ for(const k in pm){ const r = pm[k]; if(r && r.name && plStore(String(k))) src.push([br(r.brand, r.name), r.packWt, k]); } }catch(e){}
-  try{ for(const k in bm){ const r = bm[k]; if(r && r.name && bcStore(k)) src.push([br(r.brand, r.name), r.packWt || r.size, ""]); } }catch(e){}
-  try{ SI.forEach(x=>{ if(x && x.n) src.push([br(x.b, x.n), x.w, x.t === "plu" ? x.k : ""]); }); }catch(e){}
+  try{ for(const k in bm){ const r = bm[k]; if(r && r.name && bcStore(k)) src.push([br(r.brand, r.name), rkSzPick([r.packWt, r.size, r.pack, rkCatSize(k)]), ""]); } }catch(e){}
+  try{ SI.forEach(x=>{ if(x && x.n) src.push([br(x.b, x.n), x.t === "plu" ? x.w : rkSzPick([x.w, rkCatSize(x.k)]), x.t === "plu" ? x.k : ""]); }); }catch(e){}
   try{ if(Array.isArray(PLU)) PLU.forEach(p=>{ if(p && own(p) && p.name) src.push([p.name, p.packWt, p.plu]); }); }catch(e){}
   return src;
 }
@@ -16330,7 +16398,7 @@ function rkSuggPoolBuild(){
   if(_rkPoolT){ clearTimeout(_rkPoolT); _rkPoolT = null; }
   const src = rkSuggPoolSrc(), out = [], seen = new Set();
   src.forEach(t=> rkSuggPoolAdd(out, seen, t));
-  _rkPool = out;
+  _rkPool = out; _rkPoolNm = null;
   return out;
 }
 /* Learning (on add, not while typing): a slightly stale list is fine; only an
@@ -16408,7 +16476,15 @@ function rkLearnEnt(){
     return _rkLearnCache;
   }
   const byKey = {};
+  /* v155.10: a chip learned (or counted on the Sheet) without a size takes it from
+     the store list when that name has exactly one size there -- so "Cremini Slcd"
+     reads "Cremini Slcd 227g" and isn't listed twice. */
+  if(!_rkPoolNm && _rkPool){
+    _rkPoolNm = {};
+    _rkPool.forEach(p=>{ const k = p.nm.toLowerCase(); if(!(k in _rkPoolNm)) _rkPoolNm[k] = p.sz || ""; else if(_rkPoolNm[k] !== (p.sz || "")) _rkPoolNm[k] = ""; });
+  }
   const put = (nm, sz, plu, sc)=>{
+    if(!String(sz||"").trim() && _rkPoolNm){ const b = _rkPoolNm[String(nm||"").replace(/\s+/g," ").trim().toLowerCase()]; if(b) sz = b; }
     const e = rkSuggEntry(nm, sz, plu); if(!e) return;
     const k = e.key;
     if(byKey[k]){ byKey[k].score += sc; if(!byKey[k].plu && e.plu) byKey[k].plu = e.plu; }
@@ -17705,6 +17781,12 @@ const PG_POD2_PRIORITY = [
    key from updatedAt so the shared board converges once, then per-cell
    edits diverge correctly. Fully effective once every phone runs v135.8. */
 const PG_POD1_N = 4, PG_MANGO_N = 2, PG_POD2_N = 8, PG_RUNS_N = 5;
+/* v155.10: SEASONAL POD ("pod3") -- an extra pod that's only on the floor some
+   of the year. Cells like Pod 2 (8 x 3 slots, count 4/6/8 = pod3N), its own
+   synced on/off switch (pod3on: hidden on the board, the finder and Restock
+   while off; its items stay saved), racks + small tables before/after it.
+   Keys: pod3on, pod3N, pod3-i[-1|-2], att-pod3-b|a. Backend v120 merges them. */
+const PG_POD3_N = 8;
 /* v136: pod1 / pod2 / case-lot cells hold up to 3 items. Fixed 3-slot backing;
    slot 0 keeps the cell's legacy ts key (pod1-i / pod2-i / lot-i) so the whole
    installed base needs NO timestamp migration \u2014 extra slots (pod2-i-1 / -2)
@@ -17716,6 +17798,7 @@ function pgSlotKey(kind,i,s){ return s===0 ? kind+"-"+i : kind+"-"+i+"-"+s; }
 function pgSlotGet(kind,i,s){
   if(kind==="pod1"){ var p=pgState.pod1[i]; if(!p) return ""; return s===0 ? pgS(p.name) : pgS(p.extra && p.extra[s-1]); }
   if(kind==="pod2"){ var c=pgState.pod2[i]; return Array.isArray(c) ? pgS(c[s]) : (s===0 ? pgS(c) : ""); }
+  if(kind==="pod3"){ var c3=(pgState.pod3||[])[i]; return Array.isArray(c3) ? pgS(c3[s]) : (s===0 ? pgS(c3) : ""); }
   if(kind==="lot"){ var l=pgState.lots[i]; return Array.isArray(l) ? pgS(l[s]) : (s===0 ? pgS(l) : ""); }
   return "";
 }
@@ -17723,6 +17806,7 @@ function pgSlotSet(kind,i,s,val){
   val = pgS(val);
   if(kind==="pod1"){ var p=pgState.pod1[i]; if(!p) return; if(s===0){ p.name=val; } else { if(!Array.isArray(p.extra)) p.extra=["",""]; p.extra[s-1]=val; } return; }
   if(kind==="pod2"){ if(!Array.isArray(pgState.pod2[i])) pgState.pod2[i]=pgArr3(pgState.pod2[i]); pgState.pod2[i][s]=val; return; }
+  if(kind==="pod3"){ if(!Array.isArray(pgState.pod3)) pgState.pod3=[]; if(!Array.isArray(pgState.pod3[i])) pgState.pod3[i]=pgArr3(pgState.pod3[i]); pgState.pod3[i][s]=val; return; }
   if(kind==="lot"){ if(!Array.isArray(pgState.lots[i])) pgState.lots[i]=pgArr3(pgState.lots[i]); pgState.lots[i][s]=val; return; }
 }
 /* filled slots of a cell, contiguous, in order */
@@ -17750,6 +17834,8 @@ function pgStampAll(ts, st){
   for(i=0;i<PG_POD1_N;i++){ c["pod1-"+i]=ts; c["pod1b-"+i]=ts; c["pod1-"+i+"-1"]=ts; c["pod1-"+i+"-2"]=ts; }
   for(i=0;i<PG_MANGO_N;i++) c["mango-"+i]=ts;
   for(i=0;i<PG_POD2_N;i++){ c["pod2-"+i]=ts; c["pod2-"+i+"-1"]=ts; c["pod2-"+i+"-2"]=ts; }
+  c["pod3on"]=ts; c["pod3N"]=ts;
+  for(i=0;i<PG_POD3_N;i++){ c["pod3-"+i]=ts; c["pod3-"+i+"-1"]=ts; c["pod3-"+i+"-2"]=ts; }
   L["L-lots"]=ts;
   var lots = st.lots || [];
   for(i=0;i<lots.length;i++){ c["lot-"+i]=ts; c["lot-"+i+"-1"]=ts; c["lot-"+i+"-2"]=ts; }
@@ -17761,7 +17847,7 @@ function pgStampAll(ts, st){
     for(i=0;i<wn;i++){ c["run-"+ri+"-wet-"+i]=ts; c["run-"+ri+"-hmr-"+i]=ts; }
     c["att-"+ri+"-b"]=ts; c["att-"+ri+"-a"]=ts;
   }
-  c["att-pod1-b"]=ts; c["att-pod1-a"]=ts; c["att-pod2-b"]=ts; c["att-pod2-a"]=ts;
+  c["att-pod1-b"]=ts; c["att-pod1-a"]=ts; c["att-pod2-b"]=ts; c["att-pod2-a"]=ts; c["att-pod3-b"]=ts; c["att-pod3-a"]=ts;
   c["pinned"]=ts;
 }
 /* pre-B+ blob (no cellTs): stamp every key from updatedAt so the current
@@ -17775,12 +17861,22 @@ function pgMergeStruct(s){
   for(var i=0;i<PG_POD1_N;i++){ if(!s.pod1[i]) s.pod1[i]={name:"",banner:""}; if(typeof s.pod1[i].name!=="string")s.pod1[i].name=""; if(typeof s.pod1[i].banner!=="string")s.pod1[i].banner=""; if(!Array.isArray(s.pod1[i].extra))s.pod1[i].extra=["",""]; while(s.pod1[i].extra.length<2)s.pod1[i].extra.push(""); s.pod1[i].extra.length=2; s.pod1[i].extra[0]=pgS(s.pod1[i].extra[0]); s.pod1[i].extra[1]=pgS(s.pod1[i].extra[1]); }
   if(!Array.isArray(s.mango)) s.mango=[]; while(s.mango.length<PG_MANGO_N) s.mango.push("");
   if(!Array.isArray(s.pod2)) s.pod2=[]; while(s.pod2.length<PG_POD2_N) s.pod2.push(""); for(var pi=0;pi<PG_POD2_N;pi++) s.pod2[pi]=pgArr3(s.pod2[pi]);
+  pgPod3Shape(s);
   if(!Array.isArray(s.lots)) s.lots=[]; for(var li=0;li<s.lots.length;li++) s.lots[li]=pgArr3(s.lots[li]);
   if(!Array.isArray(s.runs)) s.runs=[];
   for(var ri=0;ri<PG_RUNS_N;ri++){ var r=s.runs[ri]=s.runs[ri]||{wet:["",""],hmr:["",""]}; if(!Array.isArray(r.wet))r.wet=["",""]; if(!Array.isArray(r.hmr))r.hmr=["",""]; while(r.hmr.length<r.wet.length)r.hmr.push(""); while(r.wet.length<r.hmr.length)r.wet.push(""); if(!Array.isArray(r.before))r.before=[]; if(!Array.isArray(r.after))r.after=[]; }
   s.podAtts = s.podAtts || {};
-  ["pod1","pod2"].forEach(function(pk){ var pa=s.podAtts[pk]=s.podAtts[pk]||{}; if(!Array.isArray(pa.before))pa.before=[]; if(!Array.isArray(pa.after))pa.after=[]; });
+  ["pod1","pod2","pod3"].forEach(function(pk){ var pa=s.podAtts[pk]=s.podAtts[pk]||{}; if(!Array.isArray(pa.before))pa.before=[]; if(!Array.isArray(pa.after))pa.after=[]; });
   if(!s.cellTs) s.cellTs={}; if(!s.lenTs) s.lenTs={}; if(!s.learn) s.learn={}; if(!Array.isArray(s.pinned)) s.pinned=[];
+  return s;
+}
+/* v155.10: Seasonal Pod shape (also used by pgNorm) -- same as the backend's pgMergeStruct_ */
+function pgPod3Shape(s){
+  if(!Array.isArray(s.pod3)) s.pod3=[];
+  while(s.pod3.length<PG_POD3_N) s.pod3.push("");
+  for(var i=0;i<PG_POD3_N;i++) s.pod3[i]=pgArr3(s.pod3[i]);
+  s.pod3on = !!s.pod3on;
+  s.pod3N = [4,6,8].indexOf(+s.pod3N) < 0 ? 4 : +s.pod3N;
   return s;
 }
 /* learning never needs deletes; union by max count so a merge never erases it */
@@ -17802,6 +17898,9 @@ function pgMerge(a,b){
   for(let i=0;i<PG_POD1_N;i++){ pick("pod1-"+i,()=>pgS(B.pod1[i].name),v=>{M.pod1[i].name=v;}); pick("pod1b-"+i,()=>pgS(B.pod1[i].banner),v=>{M.pod1[i].banner=v;}); pick("pod1-"+i+"-1",()=>pgS(B.pod1[i].extra[0]),v=>{M.pod1[i].extra[0]=v;}); pick("pod1-"+i+"-2",()=>pgS(B.pod1[i].extra[1]),v=>{M.pod1[i].extra[1]=v;}); }
   for(let i=0;i<PG_MANGO_N;i++){ pick("mango-"+i,()=>pgS(B.mango[i]),v=>{M.mango[i]=v;}); }
   for(let i=0;i<PG_POD2_N;i++){ pick("pod2-"+i,()=>pgS(B.pod2[i][0]),v=>{M.pod2[i][0]=v;}); pick("pod2-"+i+"-1",()=>pgS(B.pod2[i][1]),v=>{M.pod2[i][1]=v;}); pick("pod2-"+i+"-2",()=>pgS(B.pod2[i][2]),v=>{M.pod2[i][2]=v;}); }
+  pick("pod3on", ()=>!!B.pod3on, v=>{ M.pod3on=v; });
+  pick("pod3N", ()=>B.pod3N, v=>{ M.pod3N=v; });
+  for(let i=0;i<PG_POD3_N;i++){ pick("pod3-"+i,()=>pgS(B.pod3[i][0]),v=>{M.pod3[i][0]=v;}); pick("pod3-"+i+"-1",()=>pgS(B.pod3[i][1]),v=>{M.pod3[i][1]=v;}); pick("pod3-"+i+"-2",()=>pgS(B.pod3[i][2]),v=>{M.pod3[i][2]=v;}); }
   { const lb=pgTsOf(B.lenTs,"L-lots"), la=pgTsOf(M.lenTs,"L-lots"); const lotN=(lb>la)?B.lots.length:M.lots.length; if(lb>la)M.lenTs["L-lots"]=lb; while(M.lots.length<lotN)M.lots.push(["","",""]); M.lots.length=lotN; for(let i=0;i<lotN;i++){ if(!Array.isArray(M.lots[i]))M.lots[i]=pgArr3(M.lots[i]); pick("lot-"+i,()=>pgS(B.lots[i][0]),v=>{M.lots[i][0]=v;}); pick("lot-"+i+"-1",()=>pgS(B.lots[i][1]),v=>{M.lots[i][1]=v;}); pick("lot-"+i+"-2",()=>pgS(B.lots[i][2]),v=>{M.lots[i][2]=v;}); } }
   for(let ri=0;ri<PG_RUNS_N;ri++){
     const rlb=pgTsOf(B.lenTs,"L-run-"+ri), rla=pgTsOf(M.lenTs,"L-run-"+ri);
@@ -17813,7 +17912,7 @@ function pgMerge(a,b){
     for(let j=0;j<rn;j++){ pick("run-"+ri+"-wet-"+j,()=>pgS(B.runs[ri].wet[j]),v=>{R.wet[j]=v;}); pick("run-"+ri+"-hmr-"+j,()=>pgS(B.runs[ri].hmr[j]),v=>{R.hmr[j]=v;}); }
     ["b","a"].forEach(pos=>{ const field=(pos==="b")?"before":"after"; const key="att-"+ri+"-"+pos; const tb=pgTsOf(B.cellTs,key), ta=pgTsOf(M.cellTs,key); if(tb>ta){ R[field]=JSON.parse(JSON.stringify(B.runs[ri][field]||[])); M.cellTs[key]=tb; } });
   }
-  ["pod1","pod2"].forEach(anchor=>{ ["b","a"].forEach(pos=>{ const field=(pos==="b")?"before":"after"; const key="att-"+anchor+"-"+pos; const tb=pgTsOf(B.cellTs,key), ta=pgTsOf(M.cellTs,key); if(tb>ta){ M.podAtts[anchor][field]=JSON.parse(JSON.stringify((B.podAtts[anchor]&&B.podAtts[anchor][field])||[])); M.cellTs[key]=tb; } }); });
+  ["pod1","pod2","pod3"].forEach(anchor=>{ ["b","a"].forEach(pos=>{ const field=(pos==="b")?"before":"after"; const key="att-"+anchor+"-"+pos; const tb=pgTsOf(B.cellTs,key), ta=pgTsOf(M.cellTs,key); if(tb>ta){ M.podAtts[anchor][field]=JSON.parse(JSON.stringify((B.podAtts[anchor]&&B.podAtts[anchor][field])||[])); M.cellTs[key]=tb; } }); });
   { const tb=pgTsOf(B.cellTs,"pinned"), ta=pgTsOf(M.cellTs,"pinned"); if(tb>ta){ M.pinned=JSON.parse(JSON.stringify(B.pinned||[])); M.cellTs["pinned"]=tb; } }
   M.learn=pgMergeLearn(M.learn,B.learn);
   M.updatedBy=B.updatedBy||M.updatedBy||"";
@@ -17830,6 +17929,8 @@ function pgDefault(){
     mango:["",""],
     podN:6,
     pod2:[["","",""],["","",""],["","",""],["","",""],["","",""],["","",""],["","",""],["","",""]],
+    pod3on:false, pod3N:4,
+    pod3:[["","",""],["","",""],["","",""],["","",""],["","",""],["","",""],["","",""],["","",""]],
     runs:[
       { wet:["",""], hmr:["",""] },
       { wet:["",""], hmr:["",""] },
@@ -17842,7 +17943,7 @@ function pgDefault(){
       { brand:"FM", kw:"carrot", pack:"lb", table:"root" },
       { brand:"FM", kw:"onion",  pack:"lb", table:"root" }
     ],
-    podAtts:{ pod1:{before:[],after:[]}, pod2:{before:[],after:[]} },
+    podAtts:{ pod1:{before:[],after:[]}, pod2:{before:[],after:[]}, pod3:{before:[],after:[]} },
     learn:{}, updatedBy:"", updatedAt:"", cellTs:{}, lenTs:{}
   };
 }
@@ -17913,9 +18014,10 @@ function pgNorm(s){
   if(!Array.isArray(s.mango) || s.mango.length < 2){ s.mango = Array.isArray(s.mango) ? s.mango : []; while(s.mango.length < 2) s.mango.push(""); }
   if(!Array.isArray(s.pod2)) s.pod2 = pgDefault().pod2;
   while(s.pod2.length < 8) s.pod2.push(""); for(var pni=0;pni<s.pod2.length;pni++) s.pod2[pni]=pgArr3(s.pod2[pni]);
+  pgPod3Shape(s);   /* v155.10: Seasonal Pod */
   /* v143: pod-anchored attachments \u2014 ensure shape + normalise entries like runs */
   s.podAtts = s.podAtts || {};
-  ["pod1","pod2"].forEach(function(pk){
+  ["pod1","pod2","pod3"].forEach(function(pk){
     var pa = s.podAtts[pk] = s.podAtts[pk] || {};
     ["before","after"].forEach(function(key){
       if(!Array.isArray(pa[key])) pa[key] = [];
@@ -17937,12 +18039,13 @@ function pgNorm(s){
    ("pod1"/"pod2"), which live in pgState.podAtts. Everything downstream
    (pgAttHtml / pgAddRack / pgRackSlots / pgDelAtt / pgEdit) routes through
    pgAtts, so a string anchor is all it takes to reuse the whole rig. */
-function pgIsPodAnchor(ri){ return ri === "pod1" || ri === "pod2"; }
-function pgAnchorFromKey(x){ return (x === "pod1" || x === "pod2") ? x : +x; }
+function pgIsPodAnchor(ri){ return ri === "pod1" || ri === "pod2" || ri === "pod3"; }
+function pgAnchorFromKey(x){ return (x === "pod1" || x === "pod2" || x === "pod3") ? x : +x; }
+function pgPodLabel(pk){ return pk === "pod3" ? "Seasonal Pod" : (pk === "pod2" ? "Pod 2" : "Pod 1"); }
 function pgRiLit(ri){ return pgIsPodAnchor(ri) ? ("'"+ri+"'") : ri; }
 function pgAttWhere(ri,pos){
   const pre = (pos === "b") ? "before" : "after";
-  if(pgIsPodAnchor(ri)) return pre + " " + (ri === "pod1" ? "Pod 1" : "Pod 2");
+  if(pgIsPodAnchor(ri)) return pre + " " + pgPodLabel(ri);
   const tag = PG_RUN_DEF[ri] ? PG_RUN_DEF[ri].tag : (ri+1);
   return pre + " run " + tag;
 }
@@ -18082,6 +18185,22 @@ function pgAttHtml(ri,pos,ai,a){
   }
   return '<div class="pg-att'+(open?' open':'')+'" style="--ac:'+ac+'">' + head + body + '</div>';
 }
+/* v155.10: Seasonal Pod card -- shown only while it's switched on */
+function pgSeasonOn(){ return !!(pgState && pgState.pod3on); }
+function pgRenderPod3(){
+  const card = document.getElementById("pgSecPod3"), el = document.getElementById("pgPod3");
+  const on = pgSeasonOn();
+  if(card) card.hidden = !on;
+  const ob = document.getElementById("pgSeasonOnBtn"); if(ob) ob.hidden = on;
+  if(!el) return;
+  if(!on){ el.innerHTML = ""; return; }
+  let h = "";
+  for(let i=0;i<pgState.pod3N;i++){
+    h += '<div class="pg-cell pg-cell-multi" id="pgspot-pod3-'+i+'">'+pgMk('pod3-'+i)+'<div class="pg-podnum">'+(i+1)+'</div>'
+       + pgCellItemsHtml('pod3',i)+'</div>';
+  }
+  el.innerHTML = h;
+}
 function pgRenderRuns(){
   const el = document.getElementById("pgRuns"); if(!el) return;
   let out = "";
@@ -18093,8 +18212,8 @@ function pgRenderRuns(){
         return '<div class="pg-slot '+(v?'':'pg-blank')+'" id="pgspot-run-'+ri+'-'+end+'-'+i+'" onclick="pgEdit(\'run-'+ri+'-'+end+'-'+i+'\')">'+pgMk('run-'+ri+'-'+end+'-'+i)+(nmNameHtml(v)||'tap to add')+'</div>';
       });
     };
-    out += '<div class="pg-run" style="--rc:var('+r.c+')">'
-      + '<div class="pg-run-h"><span class="pg-run-tag">RUN <b>'+r.tag+'</b></span>'
+    out += '<div class="pg-run'+(pgFolded("run-"+ri)?' pg-folded':'')+'" style="--rc:var('+r.c+')">'
+      + '<div class="pg-run-h" data-fold="run-'+ri+'">'+pgFoldCaret("run-"+ri)+'<span class="pg-run-tag">RUN <b>'+r.tag+'</b></span>'
       + '<span class="pg-run-name">'+esc(r.name)+'</span>'
       + '<button class="pg-menubtn" type="button" onclick="pgMenu(event,\'run-'+ri+'\')" aria-label="Run '+r.tag+' options">'+PG_ICON_GRID+'</button></div>'
       + pgEndsAligned(col("hmr"), col("wet"))
@@ -18106,8 +18225,9 @@ function pgRenderRuns(){
 /* v143: pod-anchored attachments render into 4 fixed slots bracketing the two
    pod cards. Same pgAttHtml as runs; collapsed by default via pgAttOpen. */
 function pgRenderPodAtts(){
-  [["pod1","b","pgAttPod1b"],["pod1","a","pgAttPod1a"],["pod2","b","pgAttPod2b"],["pod2","a","pgAttPod2a"]].forEach(function(t){
+  [["pod1","b","pgAttPod1b"],["pod1","a","pgAttPod1a"],["pod2","b","pgAttPod2b"],["pod2","a","pgAttPod2a"],["pod3","b","pgAttPod3b"],["pod3","a","pgAttPod3a"]].forEach(function(t){
     var el = document.getElementById(t[2]); if(!el) return;
+    if(t[0] === "pod3" && !pgSeasonOn()){ el.innerHTML = ""; return; }   // v155.10: hidden while off
     el.innerHTML = pgAtts(t[0],t[1]).map(function(a,ai){ return pgAttHtml(t[0],t[1],ai,a); }).join("");
   });
 }
@@ -18121,7 +18241,7 @@ function pgRenderLots(){
   }).join("");
 }
 function renderPlanogram(){
-  pgRenderPod1(); pgRenderMango(); pgRenderPod2(); pgRenderPodAtts(); pgRenderRuns(); pgRenderLots(); pgDock();
+  pgRenderPod1(); pgRenderMango(); pgRenderPod2(); pgRenderPod3(); pgRenderPodAtts(); pgRenderRuns(); pgRenderLots(); pgFoldApply(); pgDock();
 }
 
 /* ---- banner + pod count ---- */
@@ -18132,6 +18252,87 @@ function pgCycleBanner(i){
   pgStamp("pod1b-"+i); pgTouch();
 }
 function pgSetPods(n){ pgState.podN = n; document.getElementById("pgPodCount").classList.remove("open"); pgStamp("podN"); pgTouch(); }
+function pgSetPods3(n){ pgState.pod3N = n; pgStamp("pod3N"); pgTouch(); }
+/* v155.10: Seasonal Pod on/off (synced to every phone). Off keeps its items. */
+function pgSeasonSet(on){
+  on = !!on;
+  if(pgSeasonOn() === on) return;
+  pgState.pod3on = on; pgStamp("pod3on");
+  if(on && pgFolded("pod3")) pgFoldSet("pod3", false);
+  pgTouch();
+  try{ if(typeof renderRestock === "function") renderRestock(); }catch(e){}
+  if(on){
+    toast("Seasonal Pod is on — every phone");
+    setTimeout(function(){ const c = document.getElementById("pgSecPod3"); if(c && c.scrollIntoView) try{ c.scrollIntoView({ behavior:"smooth", block:"start" }); }catch(e){} }, 60);
+  } else {
+    const has = pgState.pod3.some(function(c){ return pgArr3(c).some(function(v){ return !!v; }); });
+    toastUndo("Seasonal Pod hidden" + (has ? " — its items stay saved" : ""), function(){ pgSeasonSet(true); });
+  }
+}
+
+/* ---- v155.10: COLLAPSE ALL ----
+   Every card (pods, runs, Case Lots) folds to its heading -- tap a heading to
+   open/close one; the button at the top folds or opens them all, racks and
+   small tables included. Kept per phone (not synced). */
+var KEY_PG_FOLD = "label_pg_fold_v1";
+var pgFold = (function(){ try{ const o = JSON.parse(localStorage.getItem(KEY_PG_FOLD) || "{}"); return (o && typeof o === "object") ? o : {}; }catch(e){ return {}; } })();
+function pgFoldSave(){ try{ localStorage.setItem(KEY_PG_FOLD, JSON.stringify(pgFold)); }catch(e){} }
+function pgFolded(k){ return !!(pgFold && pgFold[k]); }
+function pgFoldSet(k, on){ if(!pgFold) pgFold = {}; if(on) pgFold[k] = 1; else delete pgFold[k]; pgFoldSave(); }
+function pgFoldCaret(k){ return '<span class="pg-fold-caret" aria-hidden="true">'+(pgFolded(k)?'\u25b8':'\u25be')+'</span>'; }
+function pgFoldKeys(){
+  const k = ["pod1","pod2"]; if(pgSeasonOn()) k.push("pod3");
+  for(let ri=0;ri<PG_RUNS_N;ri++) k.push("run-"+ri);
+  k.push("lots"); return k;
+}
+function pgAttCtxAll(){
+  const out = [];
+  const add = (ri)=> ["b","a"].forEach(pos=>{ pgAtts(ri,pos).forEach((a,ai)=> out.push("att-"+ri+"-"+pos+"-"+ai)); });
+  ["pod1","pod2"].concat(pgSeasonOn() ? ["pod3"] : []).forEach(add);
+  for(let ri=0;ri<PG_RUNS_N;ri++) add(ri);
+  return out;
+}
+function pgAnyOpen(){ return pgFoldKeys().some(k=> !pgFolded(k)) || Object.keys(pgAttOpen).length > 0; }
+/* static cards (pods + Case Lots) live in the HTML: set their class + caret here */
+function pgFoldApply(){
+  document.querySelectorAll('#view-planogram .pg-seccard > .pg-run-h[data-fold]').forEach(function(h){
+    const k = h.getAttribute("data-fold"), f = pgFolded(k);
+    h.parentElement.classList.toggle("pg-folded", f);
+    h.setAttribute("aria-expanded", f ? "false" : "true");
+    const c = h.querySelector(".pg-fold-caret"); if(c) c.textContent = f ? "\u25b8" : "\u25be";
+  });
+  const b = document.getElementById("pgFoldAll");
+  if(b){ const open = pgAnyOpen(); b.textContent = open ? "Collapse all" : "Expand all"; b.setAttribute("aria-pressed", open ? "false" : "true"); }
+}
+function pgFoldToggle(k){ pgFoldSet(k, !pgFolded(k)); renderPlanogram(); }
+function pgFoldAllTap(){
+  if(pgAnyOpen()){
+    pgFoldKeys().forEach(k=>{ pgFold[k] = 1; });
+    pgAttOpen = {}; pgExpand = {};
+  } else {
+    pgFoldKeys().forEach(k=>{ delete pgFold[k]; });
+    pgAttOpen = {}; pgAttCtxAll().forEach(c=>{ pgAttOpen[c] = 1; });
+  }
+  pgFoldSave(); renderPlanogram();
+}
+/* the card a board key sits in (so the finder can open it) */
+function pgFoldKeyOf(key){
+  key = String(key||"");
+  if(/^(pod1|mango)-/.test(key)) return "pod1";
+  if(/^pod2-/.test(key)) return "pod2";
+  if(/^pod3-/.test(key)) return "pod3";
+  if(/^lot-/.test(key)) return "lots";
+  const m = /^run-(\d+)-/.exec(key); if(m) return "run-"+m[1];
+  return "";
+}
+(function pgFoldWire(){
+  const v = document.getElementById("view-planogram"); if(!v) return;
+  v.addEventListener("click", function(e){
+    const h = e.target.closest(".pg-run-h[data-fold]"); if(!h || !v.contains(h)) return;
+    if(e.target.closest("button")) return;            // the menu / count buttons keep their own job
+    pgFoldToggle(h.getAttribute("data-fold"));
+  });
+})();
 /* Clear-all: full reset of the whole board back to the default layout. Destructive
    and shared, so it confirms first. pgTouch() stamps + syncs it to every phone. */
 function pgClearAll(){
@@ -18178,7 +18379,15 @@ function pgMenuHtml(ctx){
     return '<div class="pg-mh">How many pods</div>'
       + [4,6,8].map(function(n){ return pgMi(PG_ICON_ADD, n+" pods", "pgSetPods("+n+")", pgState.podN===n); }).join("")
       + '<hr>' + pgMi(PG_ICON_PASTE,"Paste +","pgPasteOpen('pod2',0,'Pod 2')")
-      + pgAttAddMenu("pod2","Pod 2");
+      + pgAttAddMenu("pod2","Pod 2")
+      + (pgSeasonOn() ? "" : '<hr>' + pgMi(PG_ICON_ADD,"Turn on Seasonal Pod","pgSeasonSet(true)"));
+  }
+  if(ctx === "sec-pod3"){
+    return '<div class="pg-mh">How many pods</div>'
+      + [4,6,8].map(function(n){ return pgMi(PG_ICON_ADD, n+" pods", "pgSetPods3("+n+")", pgState.pod3N===n); }).join("")
+      + '<hr>' + pgMi(PG_ICON_PASTE,"Paste +","pgPasteOpen('pod3',0,'Seasonal Pod')")
+      + pgAttAddMenu("pod3","Seasonal Pod")
+      + '<hr>' + pgMi(PG_ICON_SUB,"Turn off Seasonal Pod","pgSeasonSet(false)");
   }
   if(ctx === "sec-lots"){
     return pgMi(PG_ICON_ADD,"Add a lot","pgLotSlots(1)")
@@ -18297,7 +18506,7 @@ let pgCur = null, pgCellKI = null, pgExpand = {}, pgAttOpen = {};
 let pgPendingSpot = null;   // planogram <-> Add round-trip (Pass C hard block)
 let pgSel = null;           // resolved DB item ready to Save into the spot
 let pgStore = null;         // badged string actually written (sel + Bulk/brand/pack)
-const PG_SPOT_LABEL = { pod1:"POD 1", pod2:"POD 2", mango:"POD 1 \u00b7 MANGO", run:"ENDCAP", lot:"CASE LOT", rack:"SILVER RACK", table:"SMALL TABLE" };
+const PG_SPOT_LABEL = { pod1:"POD 1", pod2:"POD 2", pod3:"SEASONAL POD", mango:"POD 1 \u00b7 MANGO", run:"ENDCAP", lot:"CASE LOT", rack:"SILVER RACK", table:"SMALL TABLE" };
 function pgSpotMeta(key){
   /* att-<ri>-<pos>-<ai>-box-<wet|hmr>-<n>  (silver rack)  |  att-<ri>-<pos>-<ai>-tbl-<wet|hmr> */
   if(key.indexOf("att-") === 0){
@@ -18320,16 +18529,17 @@ function pgSpotMeta(key){
   if(key.indexOf("pod1-")===0){ const p=key.split("-"); const i=+p[1], s=(p[2]==null?0:+p[2]); return {type:"pod1", spot:"pod1-"+i, label:"Pod 1 spot"+(s?" \u00b7 item "+(s+1):""), get:()=>pgSlotGet("pod1",i,s), set:v=>pgSlotSet("pod1",i,s,v)}; }
   if(key.indexOf("mango-")===0){ const i=+key.split("-")[1]; return {type:"mango", spot:"mango", label:"Mango case", get:()=>pgState.mango[i], set:v=>pgState.mango[i]=v}; }
   if(key.indexOf("pod2-")===0){ const p=key.split("-"); const i=+p[1], s=(p[2]==null?0:+p[2]); return {type:"pod2", spot:"pod2-"+i, label:"Pod "+(i+1)+(s?" \u00b7 item "+(s+1):""), get:()=>pgSlotGet("pod2",i,s), set:v=>pgSlotSet("pod2",i,s,v)}; }
+  if(key.indexOf("pod3-")===0){ const p=key.split("-"); const i=+p[1], s=(p[2]==null?0:+p[2]); return {type:"pod3", spot:"pod3-"+i, label:"Seasonal Pod "+(i+1)+(s?" \u00b7 item "+(s+1):""), get:()=>pgSlotGet("pod3",i,s), set:v=>pgSlotSet("pod3",i,s,v)}; }
   if(key.indexOf("run-")===0){ const p=key.split("-"); const ri=+p[1], end=p[2], i=+p[3];
     return {type:"run", spot:"run"+(ri+1)+"-"+end, label:"Run "+PG_RUN_DEF[ri].tag+" \u00b7 "+(end==="wet"?"Wet Cases":"HMR"), get:()=>pgState.runs[ri][end][i], set:v=>pgState.runs[ri][end][i]=v}; }
   if(key.indexOf("lot-")===0){ const p=key.split("-"); const i=+p[1], s=(p[2]==null?0:+p[2]); return {type:"lot", spot:"lot", label:"Case Lot "+(i+1)+(s?" \u00b7 item "+(s+1):""), get:()=>pgSlotGet("lot",i,s), set:v=>pgSlotSet("lot",i,s,v)}; }
 }
 /* v137 multi-item helpers: which cell a board key belongs to, its sheet title,
    and the main-view expand/collapse toggle. */
-function pgCellOf(key){ var m=/^(pod1|pod2|lot)-(\d+)/.exec(key||""); return m ? {kind:m[1], i:+m[2]} : null; }
+function pgCellOf(key){ var m=/^(pod1|pod2|pod3|lot)-(\d+)/.exec(key||""); return m ? {kind:m[1], i:+m[2]} : null; }
 function pgCellTitle(cell){
   var n=pgSlotsFilled(cell.kind,cell.i).length;
-  var base = cell.kind==="pod1" ? "Pod 1 spot" : (cell.kind==="pod2" ? ("Pod "+(cell.i+1)) : ("Case Lot "+(cell.i+1)));
+  var base = cell.kind==="pod1" ? "Pod 1 spot" : (cell.kind==="pod2" ? ("Pod "+(cell.i+1)) : (cell.kind==="pod3" ? ("Seasonal Pod "+(cell.i+1)) : ("Case Lot "+(cell.i+1))));
   return base + (n ? " \u00b7 "+n+" item"+(n>1?"s":"") : "");
 }
 function pgToggleExpand(kind,i){ var k=kind+"-"+i; if(pgExpand[k]) delete pgExpand[k]; else pgExpand[k]=1; renderPlanogram(); }
@@ -18799,16 +19009,17 @@ function pgStashAlts(key, rest){
    when the read lands within +-1 of an option (ties go to the larger — 8 items
    should read as an 8-pod, not a 6). Out of range keeps the current count. Returns
    { changed, prev, best } or { msg } so the caller can toast + offer undo. */
-function pgAutoPodCount(detected){
+function pgAutoPodCount(detected, field){
+  field = field || "podN";                  // v155.10: "pod3N" for the Seasonal Pod
   const opts = [4,6,8];
   if(!detected) return { msg:"" };
   let best = opts[0], bestD = Infinity;
   opts.forEach(o=>{ const d = Math.abs(o-detected); if(d < bestD || (d === bestD && o > best)){ best = o; bestD = d; } });
   if(bestD > 1) return { msg:"couldn\u2019t read pod count" };
-  if(best === pgState.podN) return { msg:"" };
-  const prev = pgState.podN;
-  pgState.podN = best; pgStamp("podN");
-  return { changed:true, prev, best };
+  if(best === pgState[field]) return { msg:"" };
+  const prev = pgState[field];
+  pgState[field] = best; pgStamp(field);
+  return { changed:true, prev, best, field };
 }
 
 /* Drop an ordered list of read names onto a section's boxes.
@@ -18850,6 +19061,11 @@ function pgApplyOcr(section, end, items, opts){
     items.slice(0,pgState.podN).forEach((t,i)=> place("pod2-"+i, t, ()=>pgSlotGet("pod2",i,0), v=>{ pgSlotSet("pod2",i,0,v); }, "pod2-"+i));
     for(let i=0;i<pgState.podN;i++) pgStamp("pod2-"+i);
   }
+  else if(section === "pod3"){
+    podResult = pgAutoPodCount(items.filter(x=>x).length, "pod3N");
+    items.slice(0,pgState.pod3N).forEach((t,i)=> place("pod3-"+i, t, ()=>pgSlotGet("pod3",i,0), v=>{ pgSlotSet("pod3",i,0,v); }, "pod3-"+i));
+    for(let i=0;i<pgState.pod3N;i++) pgStamp("pod3-"+i);
+  }
   else if(section === "lots"){
     items.slice(0,pgState.lots.length).forEach((t,i)=> place("lot-"+i, t, ()=>pgSlotGet("lot",i,0), v=>{ pgSlotSet("lot",i,0,v); }, "lot"));
     for(let i=0;i<pgState.lots.length;i++) pgStamp("lot-"+i);
@@ -18877,7 +19093,7 @@ function pgApplyOcr(section, end, items, opts){
 
   if(podResult && podResult.changed){
     toastUndo("Auto-set to " + podResult.best + " pods (was " + podResult.prev + ")",
-      ()=>{ pgState.podN = podResult.prev; pgStamp("podN"); pgTouch(); });
+      ()=>{ const f = podResult.field || "podN"; pgState[f] = podResult.prev; pgStamp(f); pgTouch(); });
     return;
   }
   const bits = [];
@@ -18892,6 +19108,7 @@ function pgSpotIndex(){
   const idx = [];
   pgState.pod1.forEach((p,i)=>{ if(!p) return; pgSlotsFilled("pod1",i).forEach(f=> idx.push({name:f.v, loc:"Pod 1", c:"--laser", key:pgSlotKey("pod1",i,f.s)})); });
   pgState.pod2.forEach((v,i)=>{ pgSlotsFilled("pod2",i).forEach(f=> idx.push({name:f.v, loc:"Pod 2 #"+(i+1), c:"--r5", key:pgSlotKey("pod2",i,f.s)})); });
+  if(pgSeasonOn()) for(let i=0;i<pgState.pod3N;i++){ pgSlotsFilled("pod3",i).forEach(f=> idx.push({name:f.v, loc:"Seasonal Pod #"+(i+1), c:"--r5", key:pgSlotKey("pod3",i,f.s)})); }
   PG_RUN_DEF.forEach((r,ri)=>{ const st=pgState.runs[ri]; if(!st) return;
     st.wet.forEach((v,i)=>{ if(v) idx.push({name:v, loc:r.name+" table \u00b7 wet cases", c:r.c, key:"run-"+ri+"-wet-"+i}); });
     st.hmr.forEach((v,i)=>{ if(v) idx.push({name:v, loc:r.name+" table \u00b7 HMR", c:r.c, key:"run-"+ri+"-hmr-"+i}); });
@@ -18912,7 +19129,7 @@ function pgSpotIndex(){
       });
     });
   });
-  [["pod1","Pod 1"],["pod2","Pod 2"]].forEach(function(pa){
+  [["pod1","Pod 1"],["pod2","Pod 2"]].concat(pgSeasonOn() ? [["pod3","Seasonal Pod"]] : []).forEach(function(pa){
     ["b","a"].forEach(function(pos){
       var side = pos === "b" ? "before" : "after";
       pgAtts(pa[0],pos).forEach(function(a,ai){
@@ -18982,8 +19199,10 @@ function pgShortToggle(i){
 }
 function pgFlash(key){
   var el = document.getElementById("pgspot-"+key);
-  if(!el && /^att-(?:\d+|pod[12])-[ab]-\d+-/.test(key)){          // spot lives on a collapsed rack/table -> open it first
-    var mctx = key.match(/^(att-(?:\d+|pod[12])-[ab]-\d+)-/);
+  var fk = pgFoldKeyOf(key);                                        // v155.10: spot is in a folded card -> open it
+  if(fk && pgFolded(fk)){ pgFoldSet(fk, false); renderPlanogram(); el = document.getElementById("pgspot-"+key); }
+  if(!el && /^att-(?:\d+|pod[123])-[ab]-\d+-/.test(key)){          // spot lives on a collapsed rack/table -> open it first
+    var mctx = key.match(/^(att-(?:\d+|pod[123])-[ab]-\d+)-/);
     if(mctx){ pgAttOpen[mctx[1]] = 1; renderPlanogram(); el = document.getElementById("pgspot-"+key); }
   }
   if(!el) return;
@@ -19114,7 +19333,7 @@ async function pgSync(manual){
   pgSyncing = true; pgDock();
   try{
     const d = await callProxy({ action:"planogramSync", state: pgState });
-    if(d && d.ok && d.state){ pgState = pgNorm(d.state); pgSave(); }
+    if(d && d.ok && d.state){ pgState = pgNorm(d.state); pgSave(); _pgPulledAt = Date.now(); }
     pgDirty = false; pgOffline = false;
     if(manual) toast("Planogram synced");
   }catch(err){
@@ -19132,8 +19351,19 @@ async function pgPull(){
       /* per-cell merge, not blob replace: a remote delete lands, an un-synced
          local edit (newer ts) is preserved. pgDirty guard already bailed above. */
       pgState = pgMerge(pgState, pgNorm(d.state)); pgSave(); renderPlanogram();
+      _pgPulledAt = Date.now();
     }
   }catch(e){}
+}
+/* v155.10: Restock needs the Planogram's Seasonal Pod switch even on a phone
+   that never opens the Planogram -- pull it quietly at most every 10 min. */
+var _pgPulledAt = 0;   // var: pgPull may run before this line is reached
+async function rkPgFresh(){
+  if(Date.now() - _pgPulledAt < 10*60*1000) return;
+  const before = pgSeasonOn();
+  if(pgDirty){ if(!pgSyncing) await pgSync(false); }   // unsent board: the sync answers with the merged copy
+  else await pgPull();
+  if(pgSeasonOn() !== before){ try{ renderRestock(); }catch(e){} }
 }
 function pgStartPoll(){ pgStopPoll(); pgPollTimer = setInterval(()=>{ if(!document.hidden) pgPull(); }, 30000); }
 function pgStopPoll(){ if(pgPollTimer){ clearInterval(pgPollTimer); pgPollTimer = null; } }
@@ -19206,12 +19436,13 @@ function pgFullHdr(raw){
   let m;
   if(/^POD ?(1|ONE)$/.test(H))             return { key:"pod1" };
   if(/^POD ?(2|TWO)$/.test(H))             return { key:"pod2" };
+  if(/^(SEASONAL( POD)?|POD ?(3|THREE))$/.test(H)) return { key:"pod3" };
   if(/^(CASE ?LOTS?|LOTS?|CASE)$/.test(H)) return { key:"lots" };
   if((m = H.match(/^R(?:UN)? ?(\d+) ?(WET|HMR)( CASES?)?$/)))
     return { key:"run-"+(+m[1]-1)+"-"+m[2].toLowerCase() };
   if((m = H.match(/^(WET|HMR) ?R(?:UN)? ?(\d+)$/)))
     return { key:"run-"+(+m[2]-1)+"-"+m[1].toLowerCase() };
-  if(/^(MANGO|POD|RUN|R ?\d|LOTS?|CASE|WET|HMR)\b/.test(H)) return { ignore:true };
+  if(/^(MANGO|POD|SEASONAL|RUN|R ?\d|LOTS?|CASE|WET|HMR)\b/.test(H)) return { ignore:true };
   return { item:s };
 }
 function pgFullParse(text){
@@ -19220,7 +19451,7 @@ function pgFullParse(text){
   // Split at header boundaries so it parses even when the source dropped newlines
   // (header + items run together on one line). The old one-item-per-line format
   // still works. Items within a section split on "|" or newline.
-  const HRE = /(POD\s?(?:1|2|ONE|TWO)|CASE\s?LOTS?|LOTS|R(?:UN)?\s?\d+\s?(?:WET|HMR)(?:\s?CASES?)?|(?:WET|HMR)\s?R(?:UN)?\s?\d+)\s*:?/ig;
+  const HRE = /(SEASONAL(?:\s?POD)?|POD\s?(?:1|2|3|ONE|TWO|THREE)|CASE\s?LOTS?|LOTS|R(?:UN)?\s?\d+\s?(?:WET|HMR)(?:\s?CASES?)?|(?:WET|HMR)\s?R(?:UN)?\s?\d+)\s*:?/ig;
   const parts = s.split(HRE);                 // [pre, header, between, header, between, ...]
   for(let i=1;i<parts.length;i+=2){
     const h = pgFullHdr(parts[i]);
@@ -19238,6 +19469,7 @@ function pgFullApply(map){
   const acc = r => { if(r){ fill += r.autofilled||0; sug += r.suggested||0; } };
   if(map["pod1"]){ any=true; acc(pgApplyOcr("pod1", 0, map["pod1"], {defer:true})); }
   if(map["pod2"]){ any=true; acc(pgApplyOcr("pod2", 0, map["pod2"], {defer:true})); }
+  if(map["pod3"] && map["pod3"].length){ any=true; if(!pgSeasonOn()){ pgState.pod3on = true; pgStamp("pod3on"); } acc(pgApplyOcr("pod3", 0, map["pod3"], {defer:true})); }
   if(map["lots"]){ any=true; acc(pgApplyOcr("lots", 0, map["lots"], {defer:true})); }
   for(let ri=0; ri<(pgState.runs||[]).length; ri++){
     const w = map["run-"+ri+"-wet"], h = map["run-"+ri+"-hmr"];

@@ -1362,7 +1362,7 @@
     background:color-mix(in srgb, var(--ink) 88%, transparent);color:var(--muted);font:700 13px var(--sans);white-space:nowrap;pointer-events:none}
   body.pc .rk-sg-h{background:none;padding-left:0}
   .rk-sg-t{font-size:10px;font-weight:800;color:var(--tc)}
-  .rk-sg-s{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .rk-sg .nm-bdg{margin:0}   /* v155.11: Bulk / size badges, same look as the rows */
   /* v155.6: Deleted today */
   .rk-gone-wrap{margin:16px 0 6px;column-span:all}
   .rk-gone-hd{display:flex;align-items:center;gap:10px;color:var(--muted);font:700 11px var(--mono);letter-spacing:.12em;margin:0 2px 8px}
@@ -2560,7 +2560,7 @@
        older one is still alive it hands Chrome the OLD manifest — no id, still
        called "Label" — so Chrome keeps recognising the app it already has. A
        different URL is a different cache entry, so this one cannot be stale. -->
-  <link rel="manifest" href="./manifest.json?v=155.10">
+  <link rel="manifest" href="./manifest.json?v=155.11">
   <meta name="theme-color" content="#14171A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4583,7 +4583,7 @@ const GENERIC = new Set(["fruit","vegetable","veg","veggie","fresh","produce",
 /* IFPS writes "Bicolour", you say "bicolor". Same word, and without this the
    full-coverage rule can never fire on it. Only listed pairs are touched — a
    blanket "our"->"or" rule would turn FOUR into FOR and FLOUR into FLOR. */
-const SPELL = { colour:"color", bicolour:"bicolor", tricolour:"tricolor",
+const SPELL = { naval:"navel", navals:"navel", navels:"navel", colour:"color", bicolour:"bicolor", tricolour:"tricolor",
                 coloured:"colored", flavour:"flavor", flavoured:"flavored",
                 savoury:"savory", grey:"gray", chilli:"chili", chile:"chili",
                 yoghurt:"yogurt", courgette:"zucchini", aubergine:"eggplant",
@@ -7951,7 +7951,7 @@ let rec = null, micOn = false, heardText = "";
 let micMode = "scrap";
 /* Single source of truth for the build number. Bump on EVERY change so the
    About screen always tells the user whether they're on the latest. */
-const APP_VERSION = "v155.10";
+const APP_VERSION = "v155.11";
 /* ---- tap vs hold ----
    A produce room is loud, so the short press stays exactly as it was: one
    burst, one commit, nothing running while a forklift goes past. Holding is
@@ -14482,12 +14482,12 @@ const RK_EXACT = [
   ["nashi",      "citrus"]
 ];
 const RK_ROUTE = [
-  ["citrus", ["orange","lemon","lime","grapefruit","clementine","mandarin","tangerine","peach","nectarine","plum","apricot","cherry","cherries","mango","kiwi","pineapple","cantaloupe","honeydew","melon","watermelon"]],
+  ["citrus", ["orange","navel","naval","lemon","lime","grapefruit","clementine","mandarin","tangerine","peach","nectarine","plum","apricot","cherry","cherries","mango","kiwi","pineapple","cantaloupe","honeydew","melon","watermelon"]],
   ["apple",  ["apple","gala","fuji","ambrosia","honeycrisp","mcintosh","macintosh","cortland","granny","spartan","pear","bosc","anjou"]],
   ["berry",  ["banana","strawberr","blueberr","raspberr","blackberr","cranberr","berry","berries","grape"]],
-  ["root",   ["onion","garlic","ginger","squash","beet","turnip","sweet potato","yam","shallot","leek","fennel"]],
+  ["root",   ["onion","garlic","ginger","squash","beet","turnip","sweet potato","yam","shallot","fennel"]],
   ["ctp",    ["cucumber","cuke","tomato","tomatoes","potato","potatoes"]],
-  ["fridge", ["herb","cilantro","parsley","dill","basil","mint","thyme","rosemary","sage","mushroom","pepper","radish","carrot","parsnip","rutabaga","lettuce","spinach","kale","arugula","green","celery","broccoli","cauliflower","cabbage","sprout","asparagus","zucchini","eggplant","wet"]]
+  ["fridge", ["herb","cilantro","parsley","dill","basil","mint","thyme","rosemary","sage","mushroom","pepper","radish","carrot","parsnip","rutabaga","lettuce","spinach","kale","arugula","green","celery","broccoli","cauliflower","cabbage","sprout","asparagus","zucchini","eggplant","leek","wet"]]   // v155.11: leeks live in the Wet Case
 ];
 function rkKwRe(k){ return new RegExp("\\b" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); }
 function rkKeywordTable(name){
@@ -14617,7 +14617,7 @@ function rkAddItem(name, table, qty, plu, tags, ec, ecEnd){
   table = RK_BY_ID[table] ? table : "fridge";
   rkClosed[table] = false;               // a table getting an item opens so you see it
   qty = String(qty||"").trim();
-  tags = Array.isArray(tags) ? tags : [];
+  tags = Array.isArray(tags) ? Array.from(new Set(tags.map(t=> nmTagKind(t) === "pack" ? rkLbLabel(t) : t))) : [];   // v155.11: bags in lb
   // board-wide dedup: update the existing row instead of duplicating it
   // v155.3: an endcap row and the plain table row are different places (Vine
   // tomatoes on the Tomato endcap AND on the Tomato table) -- never merged.
@@ -15078,6 +15078,9 @@ function rkAddManual(){
   const selEl  = document.getElementById("rkSel");
   const raw = nameEl.value.trim();
   if(!raw){ nameEl.focus(); return; }
+  const pick = rkEditId ? null : rkPickOf(raw);       // v155.11: a tapped chip brings its table + PLU
+  const plu = pick ? pick.plu : "";
+  const known = pick ? pick.table : (rkEditId ? "" : rkTypedTable(raw));
   const nm = nmNormalize(raw);                        // brand + weight/pack -> tags
   const bc = rkBoxCount(nm.core || raw);              // pull "N boxes/cases" from the name
   const name = rkCap(bc.name) || rkCap(nm.core) || rkCap(raw);
@@ -15100,10 +15103,10 @@ function rkAddManual(){
     rkEditId = null;
   }
   const pin = rkPinned && selEl && RK_BY_ID[selEl.value];
-  if(!pin){
+  if(!pin && !known){
     const sure = rkTableSure(name, "", nm.tags);
     if(sure.sure === false && sure.table !== "none"){   // don't guess -> ask which table
-      rkAskTable({ name:name, plu:"", tags:nm.tags, qty:qty, heard:"" });
+      rkAskTable({ name:name, plu:plu, tags:nm.tags, qty:qty, heard:"" });
       nameEl.value = ""; qtyEl.value = "";
       return;
     }
@@ -15111,22 +15114,22 @@ function rkAddManual(){
   const _reset = function(){ nameEl.value=""; qtyEl.value=""; rkPinned=false; if(selEl) selEl.selectedIndex=0; rkReflectTarget(); nameEl.focus(); };
   const sp = (!pin) ? rkSpecialTable(name, nm.tags) : "";
   if(sp && !rkPinnedElsewhere(name, nm.tags, sp)){   // default spot only -> file to root + endcap badge, no prompt
-    const it = rkAddItem(name, sp, qty, "", nm.tags, true);
+    const it = rkAddItem(name, sp, qty, plu, nm.tags, true);
     if(it){ toast("Added to " + RK_BY_ID[it.table].name); _reset(); }
     return;
   }
   if(sp){                                            // pinned but ALSO placed elsewhere -> ask, root is the regular option
     const locs = pgLocationsFor(name, nm.tags);
-    rkShowLocPrompt(name, "", nm.tags, sp, locs, qty); _reset(); return;
+    rkShowLocPrompt(name, plu, nm.tags, sp, locs, qty); _reset(); return;
   }
-  const table = pin ? selEl.value : tableFor(name, "", nm.tags);
+  const table = pin ? selEl.value : known || tableFor(name, "", nm.tags);
   if(!pin){
     const locs = pgLocationsFor(name, nm.tags);      // on a pod/endcap this week? ask where it needs filling
-    if(locs.length){ rkShowLocPrompt(name, "", nm.tags, table, locs, qty); _reset(); return; }
+    if(locs.length){ rkShowLocPrompt(name, plu, nm.tags, table, locs, qty); _reset(); return; }
   }
   // v155: a hand-picked table/endcap is used as-is (H/W stored on the item)
   const pinEnd = (pin && RK_BY_ID[table].kind === "run") ? rkPinnedEnd : "";
-  const it = pin ? rkAddItem(name, table, qty, "", nm.tags, !!pinEnd, pinEnd) : rkAddItem(name, table, qty, "", nm.tags);
+  const it = pin ? rkAddItem(name, table, qty, plu, nm.tags, !!pinEnd, pinEnd) : rkAddItem(name, table, qty, plu, nm.tags);
   if(it){
     const h = document.getElementById("rkHeard"); if(h){ h.textContent = ""; h.classList.remove("show"); }
     toast("Added to " + rkWhereLabel(it.table, pinEnd));
@@ -15196,6 +15199,8 @@ function commitRestockSpoken(text){
     if(!name) return;
     const plu  = cc.plu || "";
     const tags = Array.from(new Set(nm.tags.concat(nmN.tags||[])));
+    // v155.11: a loose PLU sold by weight gets its Bulk badge by voice too
+    if(plu && !tags.some(x=> /^(bulk|pack|brand)$/.test(nmTagKind(x))) && _rkWtPlu.has(String(plu))) tags.push("Bulk");
     const qty  = bc.qty;
     try{ const _s = rkTableSure(name, plu, tags);
       queueError("PROBE rk | chunk:"+chunk+" | nmcore:"+nm.core+" | snap:"+String(resolved0||"")+" | code:"+String(cc.code||"")+"/"+String(cc.name||"")+" | name:"+name+" | tags:"+tags.join(",")+" | plu:"+plu+" | qty:"+qty+" | table:"+_s.table+(_s.sure?"":"/ASK")); }catch(e){}
@@ -15366,6 +15371,10 @@ let rkPending = null;   // a voice/typed item staged, waiting for the user to pi
 function rkReflectTarget(preview){
   rkReflectTarget0(preview);
   try{ pcRkWhere(preview); }catch(e){}   // v155.5: computer add bar names the table
+}
+function rkPreviewTable(id){
+  const s = document.getElementById("rkSel"); if(id && s) s.value = id;
+  rkReflectTarget(id || "");
 }
 function rkReflectTarget0(preview){
   const plus = document.getElementById("rkPlus"); if(!plus) return;
@@ -16307,6 +16316,17 @@ function rkSzLabel(w){
   if(/^\d+(?:\.\d+)?\s*(kg|lbs?|oz|ml|g|l)$/i.test(w)){ const c = cleanWt(w); return /ML$/.test(c) ? c.replace(/ML$/,"mL") : c.replace(/(KG|LB|OZ|G|L)$/, m=> m === "L" ? "L" : m.toLowerCase()); }
   const pb = packBadge(w); return pb || w;
 }
+/* v155.11: bags saved in kg/g read as lb when they ARE a standard lb bag
+   (1.36kg -> 3lb, 907g -> 2lb, 1.13kg -> 2.5lb). Anything under 2 lb (227g, 454g,
+   680g) and anything that isn't a whole/half lb size stays as printed. */
+function rkLbLabel(sz){
+  const m = String(sz||"").match(/^(\d+(?:\.\d+)?)\s*(kg|g)$/i); if(!m) return sz;
+  const g = +m[1] * (m[2].toLowerCase() === "kg" ? 1000 : 1);
+  const lb = Math.round(g / 453.592 * 2) / 2;
+  if(lb < 2 || Math.abs(g - lb * 453.592) > Math.min(12, g * 0.006)) return sz;
+  if(lb % 1 && lb !== 2.5) return sz;                  // 2.5 lb is the only half size bags come in
+  return lb + "lb";
+}
 function rkSuggToks(s){ return pluTokens(s).filter(Boolean); }
 /* v155.10: a chip's size, from wherever the row keeps it. The first value that
    reads as a size wins: PackWeight, Size, the "227.000G" inside a Pack/Size
@@ -16333,9 +16353,68 @@ function rkSuggEntry(nm, sz, plu){
   if(!nm) return null;
   const low = nm.toLowerCase().replace(/\s+/g,"");
   if(sz && low.indexOf(sz.toLowerCase().replace(/\s+/g,"")) >= 0) sz = "";   // size already in the name
+  // v155.11: a size written inside the name ("Onions Cooking 3lb (Organic)") becomes the size badge
+  if(!sz){
+    const m = nm.match(/(^|\s)(\d+(?:\.\d+)?\s*(?:lbs?|kg|g|oz|ml|pk|pack|ct|count))(?=\s|$)/i);
+    const rest = m ? nm.replace(m[0], " ").replace(/\s+/g," ").trim() : "";
+    if(m && rest){ sz = rkSzLabel(m[2]); nm = rest; }
+  }
+  const raw = sz; sz = rkLbLabel(sz);
   const text = nm + (sz ? " " + sz : "");
   const toks = rkSuggToks(text);
-  return { nm, sz, plu: String(plu||""), text, key: text.toLowerCase(), toks, stems: toks.map(stem) };
+  const stems = toks.map(stem);
+  return { nm, sz, plu: String(plu||""), text, key: text.toLowerCase(), toks, stems,
+    alt: raw !== sz ? rkSuggToks(raw) : null,           // typing "907g" still finds the 2lb bag
+    cn: rkCanon(nm) + "|" + sz.toLowerCase() };
+}
+/* v155.11: the same item however it's written: singular/plural, word order,
+   and the word "bulk" don't count ("Orange Navel" = "Oranges Navel Bulk"). */
+function rkCanon(nm){ return Array.from(new Set(rkSuggToks(nm).map(stem))).filter(w=> w !== "bulk").sort().join(" "); }
+/* v155.11: BULK = a loose PLU sold by WEIGHT. Only a stated unit counts: the
+   Sheet's "Sold as" first, then the built-in store list. Blank = unknown = no
+   badge (never a guess). A name that already says Bulk keeps its badge.
+   Both sets are filled when the pool is read (rkSuggPoolSrc), never per key. */
+let _rkWtPlu = new Set(), _rkEaPlu = new Set(), _rkWtNm = new Set();
+function rkBulkSets(pm, SI){
+  const wt = new Set(), ea = new Set(), nm = new Set();
+  const put = (k, u, name, pw)=>{
+    k = String(k); u = String(u||"").trim().toLowerCase();
+    if(wt.has(k) || ea.has(k) || !u || String(pw||"").trim()) return;
+    if(/^(lbs?|kgs?|g|pounds?|kilos?|weight|by weight)$/.test(u)){ wt.add(k); nm.add(rkCanon(name)); } else ea.add(k);
+  };
+  for(const k in pm){ const r = pm[k]; if(r) put(k, r.unit, (r.brand ? r.brand + " " : "") + (r.name||""), r.packWt); }
+  SI.forEach(x=>{ if(x && x.t === "plu") put(x.k, x.u, (x.b ? x.b + " " : "") + (x.n||""), x.w); });
+  _rkWtPlu = wt; _rkEaPlu = ea; _rkWtNm = nm;
+}
+function rkIsBulk(e){
+  if(!e) return false;
+  if(/\bbulk\b/i.test(e.nm)) return true;
+  if(e.sz || !e.plu) return false;
+  if(_rkWtPlu.has(e.plu)) return true;
+  return !_rkEaPlu.has(e.plu) && _rkWtNm.has(e.cn.split("|")[0]);   // its twin row says by weight
+}
+function rkNoBulk(nm){ return String(nm||"").replace(/\(?\bbulk\b\)?/ig," ").replace(/\s+/g," ").trim(); }
+/* The table a chip may promise: only one that's really known (taught by name or
+   PLU, a fixed planogram spot, or a keyword). "" = not known -> the app asks. */
+function rkChipTable(e){
+  try{
+    const n = nmNormalize(e.text), core = n.core || e.nm;
+    const s = rkTableSure(core, e.plu, n.tags);
+    return (s.sure && s.table !== "none") ? s.table : "";
+  }catch(x){ return ""; }
+}
+/* What the tapped chip stood for, while the box still holds exactly its text. */
+let _rkPick = null;
+function rkPickOf(v){ return (_rkPick && String(v||"").trim() === _rkPick.fill) ? _rkPick : null; }
+/* Typed out in full without tapping: same table as that item's chip. */
+function rkTypedTable(v){
+  const c = rkCanon(v); if(!c) return "";
+  const n = nmNormalize(v), sz = (n.tags.filter(t=> nmTagKind(t) === "pack")[0]) || "";
+  const br = n.tags.filter(t=> nmTagKind(t) === "brand").join(" ");
+  const cn = rkCanon((br ? br + " " : "") + n.core) + "|" + String(rkLbLabel(sz)).toLowerCase();
+  const tabs = new Set();
+  (_rkLearnCache || []).concat(_rkPool || []).forEach(e=>{ if(e.cn === cn){ const t = rkChipTable(e); if(t) tabs.add(t); } });
+  return tabs.size === 1 ? Array.from(tabs)[0] : "";
 }
 /* v155.7: the pool used to be rebuilt on the 2nd typed letter and every 60 s,
    and each PLU re-read the whole PLU DB from storage (isStorePlu -> dbPluMap)
@@ -16378,6 +16457,7 @@ function rkSuggPoolSrc(){
   // barcode whose DB Store is YES is a store code.
   const pm = dbPluMap(), bm = dbBcMap();
   const SI = (typeof STORE_ITEMS !== "undefined" && Array.isArray(STORE_ITEMS)) ? STORE_ITEMS : [];
+  rkBulkSets(pm, SI);
   const siPlu = new Set(SI.filter(x=> x && x.t === "plu").map(x=> String(x.k)));
   const own = e=>{ const d = pm[String(e.plu)]; const sv = d ? storeVal(d.store) : null; return sv !== null ? sv : !!e.own; };
   const ownPlu = new Set((Array.isArray(PLU) ? PLU : []).filter(e=> e && own(e)).map(e=> String(e.plu)));
@@ -16419,7 +16499,7 @@ function rkSuggLearn(name, plu, tags){
   if(plu){ const byPlu = pool.filter(e=> e.plu === plu); if(byPlu.length === 1) hit = byPlu[0]; }
   if(!hit){
     const tg = (tags||[]).filter(t=>{ const k = nmTagKind(t); return k === "brand" || k === "pack"; });
-    const want = rkSuggToks(tg.join(" ") + " " + name).map(stem);
+    const want = rkSuggToks(tg.map(t=> nmTagKind(t) === "pack" ? rkLbLabel(t) : t).join(" ") + " " + name).map(stem);
     if(!want.length) return;
     let best = [], bestX = 1e9;
     pool.forEach(e=>{
@@ -16581,19 +16661,46 @@ document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState 
 function rkSuggFind(q){
   const qt = rkSuggToks(q); if(!qt.length) return [];
   const qs = qt.map(stem);
-  const ok = e=> qt.every((w,i)=> e.toks.some(t=> t.indexOf(w) === 0) || e.stems.some(t=> t.indexOf(qs[i]) === 0));
+  const ok = e=> qt.every((w,i)=> e.toks.some(t=> t.indexOf(w) === 0) || e.stems.some(t=> t.indexOf(qs[i]) === 0) || (e.alt && e.alt.some(t=> t.indexOf(w) === 0)));
   const qk = String(q).trim().toLowerCase();
   const res = [], seen = new Set();
+  // v155.11: one chip per item as it READS (singular/plural twins are one; loose and bag stay two)
+  const add = e=>{
+    if(res.length >= RK_SUGG_MAX) return;
+    const bulk = rkIsBulk(e), k = e.cn + (bulk ? "|b" : "");
+    if(seen.has(k)) return;
+    if(e.key === qk && !bulk) return;                       // already typed in full, nothing to add
+    seen.add(k); res.push(e);
+  };
   // v155.9: the store's most-added items first (synced), this phone's recent adds count extra
-  rkLearnEnt().filter(ok)
-    .forEach(e=>{ if(res.length < RK_SUGG_MAX && !seen.has(e.key) && e.key !== qk){ seen.add(e.key); res.push(e); } });
+  rkLearnEnt().filter(ok).forEach(add);
   if(res.length < RK_SUGG_MAX){
     if(!_rkPool || _rkPoolDirty) rkSuggPoolSoon();               // v155.7: build/refresh in idle time
     (_rkPool || []).filter(ok).map(e=>{ const s = (e.toks[0] && e.toks[0].indexOf(qt[0]) === 0 ? 100 : 0) - e.text.length / 100; return { e, s }; })
-      .sort((a,b)=> b.s - a.s)
-      .forEach(o=>{ if(res.length < RK_SUGG_MAX && !seen.has(o.e.key) && o.e.key !== qk){ seen.add(o.e.key); res.push(o.e); } });
+      .sort((a,b)=> b.s - a.s).forEach(o=> add(o.e));
   }
-  return res.slice(0, RK_SUGG_MAX);
+  // v155.11: what's already on the Restock list goes behind its other types (bags first
+  // once the loose one is listed); back to its place when it's cleared. Never hidden.
+  const on = rkBoardKeys(), has = e=> on.cn.has(e.cn) || (!!e.plu && on.plu.has(e.plu));
+  const back = res.filter(has); if(!back.length) return res;
+  const rest = res.filter(e=> !has(e)), often = rest.filter(e=> e.score > 0), other = rest.filter(e=> !(e.score > 0));
+  return often.concat(other.filter(e=> e.sz), other.filter(e=> !e.sz), back);   // most-added first, then bags/packs, then loose
+}
+/* Items on the list right now (any table, anyone), as chip keys. Cached until the list changes. */
+let _rkBoardC = null;
+function rkBoardKeys(){
+  const items = (rkState && rkState.items) || [];
+  const sig = rkGen + "|" + items.length + "|" + ((rkState && rkState.updatedAt) || "");
+  if(_rkBoardC && _rkBoardC.sig === sig && _rkBoardC.src === items) return _rkBoardC;
+  const cn = new Set(), plu = new Set();
+  items.forEach(x=>{
+    if(!x || !x.name || rkIsTombed(x)) return;
+    const tg = x.tags || [], br = tg.filter(t=> nmTagKind(t) === "brand" || nmTagKind(t) === "org").join(" ");
+    const pk = tg.filter(t=> nmTagKind(t) === "pack");
+    cn.add(rkCanon((br ? br + " " : "") + x.name) + "|" + String(rkLbLabel(pk[0] || "")).toLowerCase());
+    if(x.plu && !pk.length) plu.add(String(x.plu));
+  });
+  return (_rkBoardC = { sig, src: items, cn, plu });
 }
 /* v155.8: STYLE B CHIPS. Typing "mushrooms" gave "Mushrooms Bulk",
    "Mushrooms Button 227g", "PC Cremini Mushrooms 227g" -- the same word in
@@ -16610,7 +16717,7 @@ function rkSuggGroup(q, list){
   let headWords = null, headKey = null;
   const rest = [];
   for(const e of list){
-    const words = String(e.nm||"").split(/\s+/).filter(Boolean);
+    const words = rkNoBulk(e.nm).split(/\s+/).filter(Boolean);   // v155.11: Bulk is a badge
     const hit = words.filter(hits);
     if(!hit.length) return null;
     const key = hit.map(w=> rkSuggToks(w).map(stem).join(" ")).join("|");
@@ -16618,8 +16725,17 @@ function rkSuggGroup(q, list){
     else if(key !== headKey) return null;                 // matched different words: keep whole chips
     rest.push(words.filter(w=> !hits(w)).join(" "));
   }
-  if(rest.every(r=> !r)) return null;
-  return { head: headWords.join(" "), rest: rest.map((r,i)=> r || list[i].nm) };
+  // v155.11: a word every chip still shares ("Orange" in all of them) moves to the front too
+  const st = w=> rkSuggToks(w).map(stem).join(" ");
+  const sets = rest.map(r=> r.split(/\s+/).filter(Boolean));
+  sets[0].filter(w=> st(w) && sets.every(ws=> ws.some(x=> st(x) === st(w)))).forEach(w=>{
+    headWords = headWords.concat(w);
+    sets.forEach((ws,i)=>{ sets[i] = ws.filter(x=> st(x) !== st(w)); });
+  });
+  const badge = e=> !!e.sz || rkIsBulk(e);
+  if(sets.every((ws,i)=> !ws.length && !badge(list[i]))) return null;
+  // a chip that is only the shared words shows just its badge ("Bulk", "3lb"); no badge -> its full name
+  return { head: headWords.join(" "), rest: sets.map((ws,i)=> ws.join(" ") || (badge(list[i]) ? "" : list[i].nm)) };
 }
 let _rkSuggList = [];
 function rkSuggHide(){
@@ -16632,16 +16748,17 @@ function rkSuggRender(){
   if(!tin || !box) return;
   const v = tin.value.trim();
   if(!rkSuggOn() || rkEditId || v.length < 2 || document.activeElement !== tin){ rkSuggHide(); return; }
+  if(rkPickOf(v)){ rkSuggHide(); return; }           // v155.11: a chip was just tapped
   const list = rkSuggFind(v);
   if(!list.length){ rkSuggHide(); return; }
   _rkSuggList = list;
   const grp = rkSuggGroup(v, list);                 // v155.8: shared word shown once
   box.innerHTML = (grp ? '<span class="rk-sg-h" aria-hidden="true">'+esc(grp.head)+'</span>' : '') + list.map((e,i)=>{
-    let tid = ""; try{ tid = tableFor(e.text, e.plu, nmNormalize(e.text).tags); }catch(x){}
-    const t = RK_BY_ID[tid];
-    const label = grp ? grp.rest[i] : e.nm;
-    return '<button type="button" class="rk-sg" role="option" data-i="'+i+'" aria-label="'+esc(e.text)+'"'+(t ? ' style="--tc:'+t.tc+'"' : '')+'>'+
-      (t ? '<span class="rk-sg-t">'+esc(t.g)+'</span>' : '')+(label ? esc(label) : '')+(e.sz ? '<span class="rk-sg-s">'+esc(e.sz)+'</span>' : '')+'</button>';
+    const t = RK_BY_ID[rkChipTable(e)];               // v155.11: only a table that's really known
+    const bulk = rkIsBulk(e);
+    const label = grp ? grp.rest[i] : rkNoBulk(e.nm);
+    return '<button type="button" class="rk-sg" role="option" data-i="'+i+'" aria-label="'+esc(rkChipFill(e))+'"'+(t ? ' style="--tc:'+t.tc+'"' : '')+'>'+
+      (t ? '<span class="rk-sg-t">'+esc(t.g)+'</span>' : '')+(label ? esc(label) : '')+(bulk ? '<span class="nm-bdg bulk">Bulk</span>' : '')+(e.sz ? '<span class="nm-bdg pack">'+esc(e.sz)+'</span>' : '')+'</button>';
   }).join("");
   box.scrollLeft = 0;
   box.classList.add("show");
@@ -16649,6 +16766,8 @@ function rkSuggRender(){
 }
 /* v155.7: chips are drawn on the next frame (one draw per frame however fast
    the typing), so the typed letter always shows first. */
+/* What a tapped chip puts in the box: proper name + Bulk + size. */
+function rkChipFill(e){ return (rkNoBulk(e.nm) || e.nm) + (rkIsBulk(e) ? " Bulk" : "") + (e.sz ? " " + e.sz : ""); }
 let _rkSuggRaf = 0;
 function rkSuggRefresh(){
   if(_rkSuggRaf) return;
@@ -16659,6 +16778,7 @@ function rkSuggRefresh(){
   const tin = document.getElementById("rkTin"), box = document.getElementById("rkSugg");
   if(!tin || !box) return;
   rkSuggKbd();
+  tin.addEventListener("input", ()=>{ if(!rkPickOf(tin.value)) _rkPick = null; });   // v155.11: text changed -> the tapped chip no longer counts
   tin.addEventListener("input", rkSuggRefresh);
   tin.addEventListener("focus", ()=>{ if(rkSuggOn() && (!_rkPool || _rkPoolDirty)) rkSuggPoolSoon(); if(rkSuggOn() && (!_rkLearnCache || _rkLearnDirty)) rkLearnSoon(); rkSuggRefresh(); });
   const fab = document.getElementById("rkFab");                    // bar opening = about to type: build ahead
@@ -16669,7 +16789,11 @@ function rkSuggRefresh(){
     const b = e.target.closest(".rk-sg"); if(!b) return;
     const it = _rkSuggList[+b.dataset.i]; if(!it) return;
     e.preventDefault();
-    tin.value = it.text;
+    // v155.11: the chip's own table + PLU come along (the text alone used to be
+    // routed again, so a PLU-taught Wet Case item previewed and filed elsewhere)
+    _rkPick = { fill: rkChipFill(it), table: rkChipTable(it), plu: it.plu || "" };
+    tin.value = _rkPick.fill;
+    if(!rkPinned) rkPreviewTable(_rkPick.table);
     rkSuggHide();
     tin.dispatchEvent(new Event("input", { bubbles:true }));       // table preview + ✕, same as typing
     if(_rkSuggRaf){ try{ cancelAnimationFrame(_rkSuggRaf); }catch(x){ clearTimeout(_rkSuggRaf); } _rkSuggRaf = 0; }
@@ -16869,9 +16993,8 @@ document.addEventListener("visibilitychange", ()=>{
       if(!rkPinned){
         const nmv = nmNormalize(v);
         const core = rkBoxCount(nmv.core || v).name;
-        const guess = rkSpecialTable(core, nmv.tags) || rkGuessTable(core);
-        const s = document.getElementById("rkSel"); if(guess && s) s.value = guess;
-        rkReflectTarget(guess || "");
+        const pk = rkPickOf(v);                         // v155.11: tapped chip's table, else the typed item's chip, else the words
+        rkPreviewTable((pk && pk.table) || rkSpecialTable(core, nmv.tags) || (!pk && rkTypedTable(v)) || rkGuessTable(core) || "");
       }
       rkFindFlash(v);
     }, 280);
@@ -19880,7 +20003,8 @@ function pcRkWhere(preview){
     t = RK_BY_ID[preview] || null;
     let taught = "";
     try{ taught = rkTaught((document.getElementById("rkTin")||{}).value || "", ""); }catch(e){}
-    tag = taught === preview ? " (learned)" : " (guess)";
+    const _pk = rkPickOf((document.getElementById("rkTin")||{}).value);
+    tag = (_pk && _pk.table === preview) ? "" : (taught === preview ? " (learned)" : " (guess)");
   }
   w.textContent = t ? (t.name + tag) : "Auto-file";
 }

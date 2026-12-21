@@ -385,6 +385,7 @@
   .lock-note{color:var(--muted);font-size:11px;margin-top:14px;min-height:16px;
     max-width:300px;line-height:1.5}
   .lock-note.bad{color:var(--laser)}
+  #lockName.need{outline:2px solid var(--laser);outline-offset:1px}   /* v155.12: name required on first login */
   /* Three bars that fold into a downward arrow when settings is open — the
      same button, and the shape tells you which way it goes. */
   /* There was never a .gear rule, so this fell back to the browser's default
@@ -2560,7 +2561,7 @@
        older one is still alive it hands Chrome the OLD manifest — no id, still
        called "Label" — so Chrome keeps recognising the app it already has. A
        different URL is a different cache entry, so this one cannot be stale. -->
-  <link rel="manifest" href="./manifest.json?v=155.11">
+  <link rel="manifest" href="./manifest.json?v=155.13">
   <meta name="theme-color" content="#14171A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2580,7 +2581,7 @@
   <p class="lock-sub" id="lockSub">Warming up the engine…</p>
   <p class="lock-hint" id="lockHint">Locks itself after 30 minutes.</p>
   <div class="lock-form" id="lockPassForm">
-    <input id="lockName" placeholder="username" autocomplete="off"
+    <input id="lockName" placeholder="Your name" autocomplete="off"
            autocapitalize="words" autocorrect="off" style="display:none">
     <input id="lockPass" type="password" placeholder="Password" autocomplete="current-password"
            enterkeyhint="go" autocapitalize="off" autocorrect="off">
@@ -5472,7 +5473,7 @@ function showLock(msg, bad, keepGreet){
   const firstRun = !localStorage.getItem(KEY_PWHASH);
   const nameEl = document.getElementById("lockName");
   if(nameEl){
-    nameEl.style.display = firstRun ? "" : "none";   // left empty on purpose; placeholder reads "username"
+    nameEl.style.display = firstRun ? "" : "none";   // left empty on purpose; placeholder reads "Your name" (required on a new phone, v155.12)
   }
   setTimeout(()=>document.getElementById("lockPass").focus(), 60);
 }
@@ -5802,6 +5803,7 @@ async function bootLock(){
         const cur = invKeyGet();
         if(!cur || cur.key !== _ik.key) return;          // signed out / changed meanwhile
         if(d && d.ok) return;
+        if(d && d.code === "SLOWKEY") return;            // v155.13: rate-limited, the key wasn't judged -- stay signed in
         invKeySet(null);
         document.body.classList.remove("invkey");
         const bar = document.getElementById("invKeyBar"); if(bar) bar.hidden = true;
@@ -5842,6 +5844,7 @@ async function bootLock(){
     openApp();                                          // straight in -- the check runs behind
     tryUnlock(remembered, BOOT_CHECK_MS).then(d=>{
       if(d && d.ok) return;
+      if(d && /^SLOW/.test(d.code || "")) return;       // v155.13: the Sheet is rate-limiting, the password wasn't judged -- stay open
       if(lockVisible()) return;                         // already locked by something else meanwhile
       showLock(refused(d));
     }).catch(()=>{ /* script unreachable: don't strand them */ });
@@ -5852,7 +5855,7 @@ async function bootLock(){
     tryUnlock(remembered, BOOT_CHECK_MS).then(d=>{
       if(d && d.ok) return;
       if(!lockVisible()) return;                        // typed in and opened meanwhile
-      const msg = refused(d);
+      const msg = (d && /^SLOW/.test(d.code || "")) ? (d.error || "Too many wrong tries. Wait 10 minutes.") : refused(d);
       if(lockVisible()){ lockNameSync(); lockNoteSet(msg); }
     }).catch(()=>{});
     return;
@@ -5944,8 +5947,17 @@ document.getElementById("lockGo").addEventListener("click", async ()=>{
   // First contact: fold the typed phone name into the device identity BEFORE we
   // call unlock, so the PENDING row that lands in Devices carries it.
   if(!localStorage.getItem(KEY_PWHASH)){
-    const nm = (document.getElementById("lockName").value || "").trim();
+    const nmEl = document.getElementById("lockName");
+    const nm = ((nmEl && nmEl.value) || "").trim();
     if(nm) setDeviceName(nm);
+    else if(nmEl && nmEl.style.display !== "none" && deviceNameIsGuess()){
+      // v155.12: a new phone must say who it is, so its row in Devices is recognisable
+      const n = document.getElementById("lockNote");
+      if(n){ n.textContent = "Type your name first, so this phone can be approved."; n.classList.add("bad"); }
+      nmEl.classList.add("need");
+      nmEl.focus();
+      return;
+    }
   }
   // Blank the one-liner immediately — otherwise the previous quip (a typing line
   // or the last wrong-password line) lingers on screen through the async unlock
@@ -6027,6 +6039,7 @@ document.getElementById("lockGo").addEventListener("click", async ()=>{
       const msg = d && d.code === "BADPASS" ? "That's not it — try again."
                 : d && d.code === "OFFLINE" ? "No signal — connect once to set up this phone."
                 : d && d.code === "PENDING" ? "This phone isn't approved yet."
+                : d && /^SLOW/.test(d.code || "") ? (d.error || "Too many wrong tries. Wait 10 minutes.")   // v155.13
                 : "Couldn't check. Try again.";
       catReact("nope");                                // quick shake, matched to the buzz
       if(navigator.vibrate) navigator.vibrate(VIB_NO);
@@ -6068,6 +6081,10 @@ document.getElementById("lockGo").addEventListener("click", async ()=>{
     showLock("Couldn't connect. Try again.", true);
     btn.disabled = false; btn.textContent = "Open";
   }
+});
+document.getElementById("lockName").addEventListener("input", e=>{
+  if(e.target.value.trim()){ e.target.classList.remove("need");
+    const n = document.getElementById("lockNote"); if(n && n.classList.contains("bad") && /Type your name/.test(n.textContent)){ n.textContent = ""; n.classList.remove("bad"); } }
 });
 document.getElementById("lockPass").addEventListener("keydown", e=>{
   if(e.key === "Enter") document.getElementById("lockGo").click();
@@ -6120,22 +6137,35 @@ function deviceInfo(){
     const rnd = (crypto && crypto.randomUUID)
       ? crypto.randomUUID()
       : "d" + Date.now().toString(36) + Math.random().toString(36).slice(2,10);
-    d = { id: rnd, name: guessDeviceName() };
+    d = { id: rnd, name: guessDeviceName(rnd) };
     try{ localStorage.setItem(KEY_DEVICE, JSON.stringify(d)); }catch(e){}
   }
   return d;
 }
-function guessDeviceName(){
+/* v155.12: Chrome on Android now reports every model as "K" (reduced user
+   agent), so every unnamed Android phone landed in Devices as "K". The guess
+   now says "Android" and, with an id, adds 4 characters of it ("Android-3f2a")
+   so two unnamed phones never look the same. The lock screen also asks for a
+   name on first login (deviceNameIsGuess). */
+function guessDeviceName(id){
   const u = navigator.userAgent;
   const m = u.match(/\((?:Linux; )?(?:Android [\d.]+; )?([^;)]+)/);
   let n = m ? m[1].trim() : "phone";
   if(/iPhone/.test(u)) n = "iPhone";
   if(/iPad/.test(u)) n = "iPad";
-  return n.slice(0, 28);
+  if(/Android/.test(u) && n.length <= 2) n = "Android";
+  if(n.length <= 2) n = "phone";
+  const tag = String(id || "").replace(/[^a-z0-9]/gi, "").slice(0, 4);
+  return (tag ? n.slice(0, 23) + "-" + tag : n).slice(0, 28);
+}
+function deviceNameIsGuess(){
+  const d = deviceInfo();
+  const nm = String(d.name || "").trim();
+  return !nm || nm === guessDeviceName(d.id) || nm === guessDeviceName() || /^K$/i.test(nm);
 }
 function setDeviceName(name){
   const d = deviceInfo();
-  d.name = String(name || "").slice(0, 28) || guessDeviceName();
+  d.name = String(name || "").slice(0, 28) || guessDeviceName(d.id);
   try{ localStorage.setItem(KEY_DEVICE, JSON.stringify(d)); }catch(e){}
 }
 function secret(){ return localStorage.getItem(KEY_SECRET) || ""; }
@@ -7951,7 +7981,7 @@ let rec = null, micOn = false, heardText = "";
 let micMode = "scrap";
 /* Single source of truth for the build number. Bump on EVERY change so the
    About screen always tells the user whether they're on the latest. */
-const APP_VERSION = "v155.11";
+const APP_VERSION = "v155.13";
 /* ---- tap vs hold ----
    A produce room is loud, so the short press stays exactly as it was: one
    burst, one commit, nothing running while a forklift goes past. Holding is
@@ -14204,17 +14234,37 @@ function queueError(msg){
   }catch(e){}
   flushErrors();
 }
+/* v155.12: one send at a time. Before, every new error started its own send of
+   the whole queue, so overlapping sends wrote the same rows twice (identical
+   timestamps in Errors) and an error queued mid-send could be wiped unsent.
+   Now: a send in flight makes later calls wait for it, and only the rows that
+   were actually sent are removed (matched by ts + msg). */
+let _errFlushing = false, _errFlushAgain = false;
 async function flushErrors(){
+  if(_errFlushing){ _errFlushAgain = true; return; }
   if(!navigator.onLine) return;
   const url = proxyUrl(); if(!url) return;
   let q;
   try{ q = JSON.parse(localStorage.getItem(KEY_ERRQ) || "[]"); }catch(e){ return; }
   if(!q.length) return;
+  _errFlushing = true; _errFlushAgain = false;
+  let sent = false;
   try{
     await fetch(url, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" },
       body: JSON.stringify({ action:"logError", errors:q }) });
-    localStorage.removeItem(KEY_ERRQ);          // sent — clear the queue
+    sent = true;
   }catch(e){ /* keep them queued for the next attempt */ }
+  if(sent){
+    try{
+      const gone = new Set(q.map(e=>e.ts + "|" + e.msg));
+      const now = JSON.parse(localStorage.getItem(KEY_ERRQ) || "[]");
+      const left = now.filter(e=>!gone.has(e.ts + "|" + e.msg));
+      if(left.length) localStorage.setItem(KEY_ERRQ, JSON.stringify(left));
+      else localStorage.removeItem(KEY_ERRQ);
+    }catch(e){ try{ localStorage.removeItem(KEY_ERRQ); }catch(_){} }
+  }
+  _errFlushing = false;
+  if(sent && _errFlushAgain){ _errFlushAgain = false; flushErrors(); }
 }
 window.addEventListener("online", flushErrors);
 
@@ -16054,6 +16104,8 @@ function renderPickList(){
   if(active.length){
     html += active.map(it=>{
       const realBc = !!(it.barcode && !it.plu);
+      // v155.12: "sub" was never defined -> "sub is not defined" and an empty pick list
+      const sub = it.plu ? ("PLU " + esc(String(it.plu))) : "";
       return '<div class="pl-row"><div class="pl-main"><div class="pl-name">' + esc(it.name) + '</div>' +
         (sub ? '<div class="pl-sub">' + sub + '</div>' : '') + '</div>' +
         '<div class="pl-acts">' +

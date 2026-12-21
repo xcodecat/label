@@ -2527,6 +2527,47 @@
   .an-wd b{font-size:12px;font-family:var(--mono);font-weight:600}
   .an-wd span{font-size:11.5px;color:var(--muted)}
   .an-peak{font-size:13px;color:var(--paper-dim);margin-top:10px}
+  /* v155.14: week by week */
+  .an-wkbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .an-wkstep{width:38px;justify-content:center;padding:0;font-size:18px}
+  .an-wkstep:disabled{opacity:.4;cursor:default}
+  .an-wkname{display:flex;flex-direction:column;min-width:220px;padding:0 4px}
+  .an-wkname b{font-size:17px;font-weight:800}
+  .an-wkname span{font-size:12.5px;color:var(--muted)}
+  .an-wkbar .an-note{margin-left:auto}
+  .an-mini{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:10px}
+  .an-mini button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%;border:0;background:none;cursor:pointer;color:var(--muted);font-family:var(--mono);font-size:11px;padding:0}
+  .an-mini i{display:block;width:70%;max-width:30px;border-radius:4px 4px 0 0;background:var(--line)}
+  .an-mini button:hover i{background:var(--muted)}
+  .an-mini button.on i{background:var(--laser)}
+  .an-mini button.on{color:var(--paper);font-weight:700}
+  .an-wtbl td.up{color:#E0796B}
+  .an-wtbl td.down{color:var(--ok)}
+  body.light .an-wtbl td.up{color:#C3301B}
+  #anPrint{display:none}
+  @media print{
+    body.an-printing>*:not(#anPrint){display:none !important}
+    body.an-printing{background:#fff !important;padding:0 !important}
+    body.an-printing #anPrint{display:block;color:#222;font-family:var(--sans),Arial,sans-serif;font-size:11pt;background:#fff}
+    #anPrint .anp-top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #222;padding-bottom:8px;margin-bottom:12px}
+    #anPrint .anp-eye{font-size:9pt;color:#555;letter-spacing:.04em}
+    #anPrint h1{font-size:18pt;margin:2px 0 0;color:#111}
+    #anPrint .anp-when{text-align:right;display:flex;flex-direction:column;font-size:10pt}
+    #anPrint .anp-when span{color:#555;font-size:9pt}
+    #anPrint .anp-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+    #anPrint .anp-sum div{border:1px solid #bbb;border-radius:6px;padding:6px 8px}
+    #anPrint .anp-sum span{display:block;font-size:9pt;color:#555}
+    #anPrint .anp-sum b{font-size:11pt}
+    #anPrint h2{font-size:12pt;margin:12px 0 6px;color:#111}
+    #anPrint .anp-t{width:100%;border-collapse:collapse;font-size:10pt}
+    #anPrint .anp-t th,#anPrint .anp-t td{border-bottom:1px solid #ccc;padding:4px 6px;text-align:right}
+    #anPrint .anp-t th:first-child,#anPrint .anp-t td:first-child{text-align:left}
+    #anPrint .anp-items td:nth-child(2),#anPrint .anp-items th:nth-child(2){text-align:left;font-family:monospace}
+    #anPrint .anp-t thead{display:table-header-group}
+    #anPrint .anp-t tr{break-inside:avoid}
+    #anPrint .anp-foot{margin-top:14px;font-size:8.5pt;color:#555}
+    @page{margin:14mm}
+  }
   .an-tbl{width:100%;border-collapse:collapse;font-size:13.5px}
   .an-tbl th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
   .an-tbl td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -2556,12 +2597,90 @@
   body.pc #view-order>.pc-only{display:block}
   body.pc #view-order>.pc-tiles.pc-only{display:grid}
   body.pc #view-order>.pc-drop.pc-only{display:flex}
+  /* ================= v155.14: DESKTOP PAGES =================
+     Every page uses the computer's width, not just Invoice / Restock /
+     Analytics. body.pc only — phones never see any of this. */
+  body.pc .view{max-width:1320px}
+  body.pc #view-handoff>.rk-head,body.pc #view-settings>.set-head{display:none}
+  /* round floating buttons become a normal button row at the top */
+  body.pc #itemFabs,body.pc #plFabs{position:static;max-width:none;margin:0;padding:0;pointer-events:auto;
+    display:flex;gap:10px;align-items:center;justify-content:flex-end;z-index:auto}
+  body.pc #itemFabs .fab-stack,body.pc #plFabs .fab-stack{flex-direction:row;gap:10px}
+  body.pc #itemFabs .fab,body.pc #plFabs .fab,body.pc #scrapFabs .fab,body.pc #scrapFabs .mic-fab{width:44px;height:44px;box-shadow:none}
+  body.pc #itemFabs .fab.add,body.pc #scrapFabs .fab.add{font-size:26px}
+  body.pc #scrapFabs{position:static;flex-direction:row;gap:10px;align-items:center;z-index:auto}
+  /* ---- Add item: search + buttons on one row, items in columns ---- */
+  body.pc #view-list.active{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:start}
+  body.pc #view-list>.toolbar{grid-column:1;grid-row:1;margin-bottom:16px}
+  body.pc #view-list>#itemFabs{grid-column:2;grid-row:1}
+  body.pc #view-list>#list{grid-column:1/-1;grid-row:2}
+  body.pc #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px;align-items:start}
+  body.pc #list>.item{margin:0}
+  body.pc #list>:not(.item){grid-column:1/-1}
+  /* ---- Scrap: list on the left, saved lists on the right ---- */
+  body.pc #view-scrap.active{display:grid;grid-template-columns:minmax(0,1.35fr) auto minmax(340px,1fr);column-gap:16px;align-items:start}
+  body.pc #view-scrap>.sticky-bar{grid-column:1;grid-row:1;top:56px}
+  body.pc #view-scrap>#scrapFabs{grid-column:2;grid-row:1;align-self:center}
+  body.pc #view-scrap>.tabpanel{grid-column:1/3;grid-row:2}
+  body.pc #view-scrap>#savedWrap{grid-column:3;grid-row:1/span 2;position:sticky;top:72px;max-height:calc(100vh - 96px);overflow-y:auto}
+  body.pc #view-scrap .btn-row-clear{padding-right:0}
+  @media (max-width:1180px){ body.pc #view-scrap.active{grid-template-columns:minmax(0,1fr) auto}
+    body.pc #view-scrap>#savedWrap{grid-column:1/-1;grid-row:3;position:static;max-height:none;overflow:visible} }
+  /* ---- Sales: flyer cards fill the width ---- */
+  body.pc .sale-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  body.pc #view-sales .sticky-bar{top:56px}
+  /* ---- Pick list ---- */
+  body.pc .pl-wrap{max-width:none;padding-top:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:start}
+  body.pc .pl-wrap>.toolbar{grid-column:1;grid-row:1}
+  body.pc .pl-wrap>#plFabs{grid-column:2;grid-row:1}
+  body.pc .pl-wrap>.pl-hint{grid-column:1/-1;grid-row:2;margin:0 0 12px}
+  body.pc .pl-wrap>#plBody{grid-column:1/-1;grid-row:3}
+  /* ---- Planogram: pods side by side, runs in columns ---- */
+  body.pc #view-planogram.active{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
+  body.pc #view-planogram>*{grid-column:1/-1}
+  body.pc #view-planogram>.pg-seccard{grid-column:auto}
+  body.pc #view-planogram>#pgRuns~.pg-seccard{grid-column:1/-1}
+  body.pc #view-planogram>[id^="pgAttPod"]:empty{display:none}
+  body.pc #pgRuns{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));column-gap:16px;align-items:start}
+  body.pc #pgRuns>:empty{display:none}
+  body.pc #pgRuns>:not(.pg-run){grid-column:1/-1}
+  body.pc #pgRuns>.pg-run{min-width:0}
+  body.pc #view-planogram .pg-reset{max-width:420px}
+  body.pc .pg-sheet{top:50%;bottom:auto;left:50%;right:auto;width:min(560px,calc(100vw - 48px));max-width:none;margin:0;
+    border-radius:16px;border-bottom:1px solid var(--line);transform:translate(-50%,-46%);opacity:0;visibility:hidden;pointer-events:none}
+  body.pc .pg-sheet.show{transform:translate(-50%,-50%);opacity:1;visibility:visible;pointer-events:auto}
+  body.pc .pg-sheet .pg-bar{display:none}
+  /* ---- Claim: photos on the left, details on the right ---- */
+  body.pc #view-claims.active{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;align-items:start}
+  body.pc #view-claims>.sticky-bar{grid-column:1/-1;top:56px}
+  body.pc #view-claims>#clShots{grid-column:1;grid-row:2/span 6}
+  body.pc #view-claims>:not(.sticky-bar):not(#clShots){grid-column:2}
+  body.pc #view-claims>.btn-row .btn{margin-top:0}
+  /* ---- Handoff notes: notes in columns, sync bar on top ---- */
+  body.pc #view-handoff.active{display:flex;flex-direction:column}
+  body.pc #hoDock{order:-1;position:static;border:1px solid var(--line);border-radius:12px;margin:0 0 14px;background:var(--surface)}
+  body.pc #hoDock strong{font-size:13px}
+  body.pc #hoDock small{font-size:11px}
+  body.pc .ho-seg{max-width:520px}
+  body.pc .ho-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px;align-items:start}
+  body.pc .ho-list>.ho-empty{grid-column:1/-1}
+  body.pc .ho-scrim{align-items:center}
+  body.pc .ho-sheet,body.pc .ho-menu{border:1px solid var(--line);border-radius:16px;padding-bottom:20px;animation:none}
+  body.pc .ho-grip{display:none}
+  /* ---- Settings: panels in columns ---- */
+  body.pc #view-settings.active{columns:2 420px;column-gap:16px}
+  body.pc #view-settings .panel{break-inside:avoid;display:block}
+  body.pc #view-settings .sec-h{column-span:all;break-after:avoid}
+  /* ---- Info: results in columns ---- */
+  body.pc #view-product .sticky-bar{top:56px}
+  body.pc #prodList{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:0 12px;align-items:start}
+  body.pc #prodList>:not(.pcard):not(.prod-card){grid-column:1/-1}
 </style>
   <!-- The ?v is not decoration. A service worker caches manifest.json, and if an
        older one is still alive it hands Chrome the OLD manifest — no id, still
        called "Label" — so Chrome keeps recognising the app it already has. A
        different URL is a different cache entry, so this one cannot be stale. -->
-  <link rel="manifest" href="./manifest.json?v=155.13">
+  <link rel="manifest" href="./manifest.json?v=155.14">
   <meta name="theme-color" content="#14171A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3397,12 +3516,10 @@
     </div>
     <div class="panel devsec dev-only">
       <h3>&#9670; Developer</h3>
-      <p class="lookup-note">Unlocked from the logo. Diagnostics below; more tools will land here as they're built.</p>
       <div class="devinfo" id="devInfo"></div>
     </div>
     <div class="panel dev-only">
       <h3>Mic debug logging</h3>
-      <p>Writes one compact row per mic session to the Sheet's <b>Errors</b> tab (each line starts with <b>MIC</b>) so voice problems can be traced. Users never see it. On by default.</p>
       <label class="rk-lct"><input type="checkbox" id="micDbgToggle" onchange="micDbgSet(this.checked)"> Log mic sessions to Sheet</label>
     </div>
     <div class="panel" id="pushPanel">
@@ -3417,12 +3534,10 @@
     </div>
     <div class="panel">
       <h3>Restock counters</h3>
-      <p>Shows item count, claimed count and sync status across the top of the Restock board. It hides on its own while you're typing an item.</p>
       <label class="rk-lct"><input type="checkbox" id="rkTopbarToggle" onchange="rkTopbarSet(this.checked)"> Show counters on top</label>
     </div>
     <div class="panel">
       <h3>Restock suggestions</h3>
-      <p>While you type an item, shows names with their size where the mic is (items you've added before first). iPhone hides its own word guesses while this is on; on Android, Gboard keeps its suggestion row (Gboard's settings can turn that off).</p>
       <label class="rk-lct"><input type="checkbox" id="rkSuggToggle" onchange="rkSuggSet(this.checked)"> Show suggestions</label>
     </div>
     <div class="panel">
@@ -3439,19 +3554,15 @@
           <button data-v="kg">kg</button><button data-v="lb">lb</button><button data-v="g">g</button>
         </div>
       </div>
-      <p class="lookup-note">Weights are always stored in kilograms — changing this
-        converts what you see, it never rewrites a saved list.</p>
     </div>
 
     <h4 class="sec-h">Export</h4>
     <div class="panel dev-only">
       <h3>Download CSV</h3>
-      <p>Get a .csv file of all items, then import it in Google Sheets with <b>File → Import</b>. Images are not included in the CSV.</p>
       <button class="btn btn-ghost" id="btnCsv">Download CSV</button>
     </div>
     <div class="panel">
       <h3>Backup &amp; restore</h3>
-      <p>Save a full backup of everything on this phone — items, PLU list, database cache and settings — as a file, or restore from one. Do this before reinstalling or moving to a new phone.</p>
       <button class="btn btn-ghost" id="btnBackup">Back up to file</button>
       <label class="btn btn-primary" for="restoreFile" style="cursor:pointer">Restore from file</label>
       <input id="restoreFile" type="file" accept="application/json,.json" style="display:none">
@@ -3459,18 +3570,15 @@
     </div>
     <div class="panel dev-only">
       <h3>Sync to Google Sheets</h3>
-      <p>Sends new items — including the barcode photo — straight into your spreadsheet. Paste the setup link below; Faisal has it.</p>
       <input id="scriptUrl" placeholder="https://script.google.com/macros/s/…/exec">
       <button class="btn btn-primary" id="btnSync">Sync new items</button>
       <div class="status" id="syncStatus"></div>
     </div>
     <div class="panel dev-only">
       <h3>Invoice reader</h3>
-      <p>Reads a photographed invoice page — article number, description, pack, size, order and ship quantity — straight into the Invoice tab. The reader key lives on the Sheet backend (set once via <b>CatCaddy → Set Gemini key…</b> in the Sheet menu), so no phone needs its own key. Any approved phone with the shared secret can use it. Online only; the free tier covers well over 50 pages a day.</p>
     </div>
     <div class="panel dev-only">
       <h3>PLU &amp; barcode database</h3>
-      <p>Keeps a <b>PLU DB</b> and <b>Barcode DB</b> tab in your Sheet. Edit names, country of origin and unit (ea/kg/lb/gm) there, then Pull to bring the changes into the app. Adding items on the Add tab also grows the Barcode DB.</p>
       <button class="btn btn-ghost" id="btnDbPublish">Publish built-in lists to Sheet</button>
       <button class="btn btn-primary" id="btnDbPull">Pull database from Sheet</button>
       <button class="btn btn-ghost" id="btnStripWt">Move weights out of names</button>
@@ -3480,20 +3588,14 @@
     </div>
     <div class="panel dev-only">
       <h3>Restock routing <span class="hint">(developer)</span></h3>
-      <p>Teach which table each product belongs on, walking your PLU DB one item
-         at a time. Taught items always file where you put them, on every phone.</p>
       <button class="btn btn-ghost" onclick="rkTrainOpen()">Open routing trainer</button>
     </div>
     <div class="panel dev-only">
       <h3>Store assortment <span class="hint">(developer)</span></h3>
-      <p>Mark what your store actually carries. Not-carried items are skipped on
-         restock, and the trainer only walks what's in store — faster and more
-         accurate. Search to add an item if you start carrying it later.</p>
       <button class="btn btn-ghost" onclick="rkAsOpen()">Open assortment editor</button>
     </div>
     <div class="panel dev-only">
       <h3>Brand aliases</h3>
-      <p>Teach a full brand name its short badge — e.g. <b>Green Giant → GG</b>. Aliases sync to every phone and the Sheet. Built-ins like <b>Taylor Farms → TF</b> are already known.</p>
       <div class="field two-up">
         <div><label for="alPhrase">Full name</label><input id="alPhrase" placeholder="e.g. green giant" autocomplete="off"></div>
         <div><label for="alTag">Badge</label><input id="alTag" placeholder="e.g. GG" maxlength="4" autocomplete="off"></div>
@@ -3503,8 +3605,6 @@
     </div>
     <div class="panel">
       <h3>Restock location prompt</h3>
-      <p>When the planogram shows an item on a pod or endcap, ask which location
-         to file it under. Off just files it to its usual table.</p>
       <label class="rk-lct"><input type="checkbox" id="rkPromptToggle" onchange="rkPromptSet(this.checked)"> Ask me which location</label>
     </div>
     <div class="panel">
@@ -3517,8 +3617,6 @@
         <label for="setDevName">Device name <span class="hint">(so you can tell phones apart)</span></label>
         <input id="setDevName" placeholder="e.g. Faisal's phone" autocomplete="off">
       </div>
-      <p class="lookup-note">Anything you add is kept and sent once this phone is
-         approved. Nothing is lost while you wait.</p>
       <button class="btn btn-ghost" id="btnHello">Test my access</button>
       <p class="lookup-note" id="helloNote"></p>
       <p class="lookup-note" id="lockState"></p>
@@ -3542,23 +3640,17 @@
         <label for="setWarehouse">Warehouse name <span class="hint">(goes in the email)</span></label>
         <input id="setWarehouse" placeholder="e.g. Moncton DC" autocomplete="off">
       </div>
-      <p class="lookup-note">"Send it" mails from your own Gmail through your Apps
-         Script — same permission you already granted it, no password stored here.</p>
     </div>
 
     <div class="panel">
       <h3>Voice corrections</h3>
-      <p>Every name you fix after speaking is remembered, so the same mishearing
-         gets it right next time. <b id="fixCount">0</b> learned so far.</p>
+      <p class="lookup-note"><b id="fixCount">0</b> learned so far.</p>
       <button class="btn btn-ghost" id="btnFixClear">Forget them all</button>
     </div>
 
     <div class="panel">
       <h3>PLU database</h3>
       <p id="pluCount"></p>
-      <p>Paste your list below — one per line. It reads
-         <code>4011 Banana</code>, <code>4011, Banana</code> or
-         <code>Banana = 4011</code>. Importing replaces the whole list.</p>
       <textarea id="pluText" rows="5" placeholder="4011 Banana&#10;4225 Avocado, Hass&#10;4065 Pepper, green bell"></textarea>
       <div class="btn-row">
         <button class="btn btn-ghost" id="btnPluExport">Export list</button>
@@ -3569,7 +3661,6 @@
     </div>
     <div class="panel danger">
       <h3>Danger zone</h3>
-      <p>Everything is stored only on this phone until you sync or export.</p>
       <button class="btn btn-ghost" id="btnClear">Delete all items</button>
     </div>
 
@@ -7981,7 +8072,7 @@ let rec = null, micOn = false, heardText = "";
 let micMode = "scrap";
 /* Single source of truth for the build number. Bump on EVERY change so the
    About screen always tells the user whether they're on the latest. */
-const APP_VERSION = "v155.13";
+const APP_VERSION = "v155.14";
 /* ---- tap vs hold ----
    A produce room is loud, so the short press stays exactly as it was: one
    burst, one commit, nothing running while a forklift goes past. Holding is
@@ -17713,14 +17804,14 @@ function pushRender(msg){
   else if(sup !== "ok") t = "This browser can't receive notifications.";
   else if(perm === "denied") t = "Notifications are blocked for CatCaddy on this phone. Allow them in the phone's settings for this app, then tap Turn on.";
   else if(on) t = "On for this phone. Pick what you want to hear about:";
-  else t = "Get a notification on this phone (and your watch, if it mirrors the phone) when something needs you.";
+  else t = "";
   if(note) note.textContent = msg || t;
   if(onB){ onB.style.display = (sup === "ok" && !on) ? "" : "none"; onB.disabled = _pushBusy; }
   if(list){
     list.style.display = on ? "" : "none";
     if(on) list.innerHTML = PUSH_KINDS.map(k=>
       '<label class="rk-lct push-row"><input type="checkbox" data-k="'+k[0]+'"'+(st.prefs[k[0]]?" checked":"")+'>'+
-      '<span><b>'+esc(k[1])+'</b><small>'+esc(k[2])+'</small></span></label>').join("");
+      '<span><b>'+esc(k[1])+'</b></span></label>').join("");
   }
   if(acts) acts.style.display = on ? "" : "none";
 }
@@ -19780,7 +19871,7 @@ const PC_PAGES = {
   planogram: { grp:"Floor",     title:"Planogram",     p:"Where everything sits on the floor, table by table." },
   order:     { grp:"Inventory", title:"Invoices",      p:"Drop the supplier PDF and CatCaddy files the Shipped and Shorted pages and checks them against the printed totals." },
   claims:    { grp:"Inventory", title:"Claim",         p:"Photos and details for a damaged-goods claim." },
-  analytics: { grp:"Inventory", title:"Scrap analytics", crumb:"Analytics", p:"What went to Loop and Flashfood, week by week, and which items to order less of. Built from the scrap lists and delivered quantities on the invoices." },
+  analytics: { grp:"Inventory", title:"Scrap analytics", crumb:"Analytics", p:"What went to Loop and Flashfood, by Loblaw week (Sunday to Saturday), and which items to order less of. Built from the scrap lists and delivered quantities on the invoices." },
   handoff:   { grp:"",          title:"Handoff notes", p:"Notes passed between shifts." },
   settings:  { grp:"",          title:"Settings",      p:"This computer's settings." }
 };
@@ -19854,6 +19945,7 @@ function pcRenderHead(view){
     '<button type="button" class="pc-btn" onclick="pcRkPass()"><svg viewBox="0 0 24 24"><polyline points="15 4 20 9 15 14"/><path d="M20 9H9a5 5 0 0 0-5 5v3"/></svg>Pass to…</button>';
   else if(view === "analytics" && anPw()) acts =
     '<button type="button" class="pc-btn" onclick="anLoad(true)"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L23 10"/></svg>Refresh</button>'+
+    (anMode === "week" ? '<button type="button" class="pc-btn" id="anPrintBtn" onclick="anPrintWeek()"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Print / PDF</button>' : "")+
     '<button type="button" class="pc-btn" onclick="anLock()"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Lock</button>';
   h.innerHTML = '<div class="pc-ht"><div class="pc-crumb">'+esc(crumb)+'</div><h2>'+esc(pg.title)+'</h2><p>'+esc(pg.p)+'</p></div>' +
     (acts ? '<div class="pc-acts">'+acts+'</div>' : "");
@@ -20097,7 +20189,7 @@ async function anLoad(force, typed){
     if(!anData || force || typed){
       const h = await callProxy({ action:"hello" }, { timeoutMs:20000 });
       const ver = parseInt(String((h && h.ver) || "").replace(/\D/g,""),10) || 0;
-      if(ver < 118){ anMsg = "Update the Sheet script to v118 first."; anData = null; return; }
+      if(ver < 118){ anMsg = "Update the Sheet script to v123 first."; anData = null; return; }
       const d = await callProxy({ action:"scrapAnalytics", analyticsPw: pw }, { timeoutMs:60000 });
       if(!d || !d.ok || !Array.isArray(d.weeks)){ anMsg = "Couldn't load analytics. Try again."; return; }
       anData = d; anPwSet(pw);
@@ -20202,6 +20294,147 @@ function anSpark(s){
   return '<svg class="an-spark" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><path d="M'+pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join("L")+'"/>'+
     '<circle cx="'+pts[W-1][0].toFixed(1)+'" cy="'+pts[W-1][1].toFixed(1)+'" r="2.2"/></svg>';
 }
+/* ================= v155.14: WEEKLY SCRAP REPORT (Analytics → Week by week) =================
+   Weeks run Sunday to Saturday (Loblaw week) — the Sheet (v123) builds them so.
+   Week numbers: week 1 starts on the Sunday closest to Jan 1 (Week 49 = Dec 6–12 2026).
+   Print / PDF prints one week on paper (the browser's "Save as PDF" makes the PDF). */
+let anMode = "week", anWk = null;
+function anYmdDate(ymd){ const a = String(ymd).split("-").map(Number); return new Date(a[0], a[1]-1, a[2]); }
+function anYearStart(y){ const d = new Date(y, 0, 1).getDay(); return new Date(y, 0, 1 + (d <= 3 ? -d : 7 - d)); }
+function anWeekNo(ymd){
+  const d = anYmdDate(ymd); let y = d.getFullYear();
+  if(d < anYearStart(y)) y--; else if(d >= anYearStart(y + 1)) y++;
+  return Math.floor(Math.round((d - anYearStart(y)) / 864e5) / 7) + 1;
+}
+function anDayOf(wk, k){ const d = anYmdDate(anData.weeks[wk]); d.setDate(d.getDate() + k); return d; }
+function anWeekRange(wk, yr){
+  const a = anDayOf(wk, 0), b = anDayOf(wk, 6), o = { weekday:"short", month:"short", day:"numeric" };
+  return a.toLocaleDateString(undefined, o) + " – " + b.toLocaleDateString(undefined, o) + (yr ? ", " + b.getFullYear() : "");
+}
+function anWeekOk(){ return !!(anData && anData.days && anData.weekStart === "sun"); }
+function anWkSel(){ const W = anData.weeks.length; if(anWk == null || anWk < 0 || anWk > W - 1) anWk = Math.max(0, W - 2); return anWk; }
+// totals of one week: lists = which lists, u = "ea"|"kg"
+function anWkTot(wk, u, lists){ if(wk < 0) return null; return (lists || anLists()).reduce((a,L)=>a + ((((anData.totals[L]||{})[u])||[])[wk] || 0), 0); }
+function anWkDays(wk, u, L){ const d = ((anData.days[L]||{})[u]) || [], a = []; for(let k = 0; k < 7; k++) a.push(d[wk*7 + k] || 0); return a; }
+function anWkItems(wk){
+  const pv = wk - 1, lists = anLists();
+  const sum = (it, i)=> i < 0 ? 0 : lists.reduce((a,L)=>a + ((it[L]||[])[i] || 0), 0);
+  return (anData.items || []).map(it=>({ it, cur: sum(it, wk), prev: sum(it, pv),
+      loop: (it.loop||[])[wk] || 0, ff: (it.flashfood||[])[wk] || 0,
+      deliv: it.deliv ? (it.deliv[wk] || 0) : null }))
+    .filter(r=>r.cur > 0 || r.prev > 0)
+    .sort((a,b)=>b.cur - a.cur || b.prev - a.prev || String(a.it.name).localeCompare(String(b.it.name)));
+}
+function anDiff(a, b, u){
+  if(b == null) return "";
+  const d = a - b, r = u === "kg" ? Math.round(d*10)/10 : Math.round(d);
+  if(!r) return "same as";
+  return (r > 0 ? "▲ " : "▼ ") + (u === "kg" ? Math.abs(r).toFixed(1) : Math.abs(r));
+}
+function anDayChart(wk){
+  const lists = anLists(), u = anUnit, ser = lists.map(L=>anWkDays(wk, u, L));
+  const tot = [0,0,0,0,0,0,0]; ser.forEach(s=>s.forEach((v,i)=>tot[i] += v));
+  const mx = Math.max(1, ...tot), step = Math.pow(10, Math.floor(Math.log10(mx))), nice = Math.ceil(mx/step)*step || 1;
+  const VW = 560, VH = 220, L0 = 36, R = 6, T = 10, B = 30, pw = VW-L0-R, ph = VH-T-B, bw = pw/7, gap = bw*0.34;
+  const y = v=> T + ph - v/nice*ph, col = { loop:"var(--laser)", flashfood:"var(--ok)" };
+  let g = "";
+  for(let k = 0; k <= 4; k++){ const v = nice*k/4, yy = y(v); g += '<line class="grid" x1="'+L0+'" x2="'+(VW-R)+'" y1="'+yy+'" y2="'+yy+'"/><text x="'+(L0-6)+'" y="'+(yy+4)+'" text-anchor="end">'+(u==="kg"?(Math.round(v*10)/10):Math.round(v))+'</text>'; }
+  for(let i = 0; i < 7; i++){
+    const x = L0 + i*bw + gap/2, w = bw - gap, d = anDayOf(wk, i);
+    let acc = 0;
+    lists.forEach((Ln, k)=>{ const v = ser[k][i]; if(!(v > 0)) return;
+      const y1 = y(acc + v), h = Math.max(1, y(acc) - y1 - (acc > 0 ? 2 : 0));
+      g += '<rect x="'+x+'" y="'+y1+'" width="'+w+'" height="'+h+'" rx="3" fill="'+col[Ln]+'"/>'; acc += v; });
+    const tip = d.toLocaleDateString(undefined,{weekday:"long", month:"short", day:"numeric"}) + ": " + lists.map((Ln,k)=>(Ln==="loop"?"Loop ":"Flashfood ") + anFmt(ser[k][i], u)).join(", ");
+    g += '<rect class="hit" x="'+(L0+i*bw)+'" y="'+T+'" width="'+bw+'" height="'+ph+'"><title>'+esc(tip)+'</title></rect>';
+    g += '<text x="'+(L0+i*bw+bw/2)+'" y="'+(VH-10)+'" text-anchor="middle">'+esc(d.toLocaleDateString(undefined,{weekday:"short"})+" "+d.getDate())+'</text>';
+  }
+  return '<svg class="an-chart" viewBox="0 0 '+VW+' '+VH+'" role="img" aria-label="Scrap by day, '+(u==="kg"?"kg":"each")+'">'+g+'</svg>';
+}
+function anWeeksMini(wk){
+  const W = anData.weeks.length, from = Math.max(0, Math.min(wk, W - 8)), idx = []; for(let i = from; i <= Math.min(W - 1, from + 7); i++) idx.push(i);
+  const v = idx.map(i=>anWkTot(i, anUnit)), mx = Math.max(1, ...v);
+  return '<div class="an-mini">'+idx.map((i,k)=>'<button type="button" class="'+(i===wk?"on":"")+'" data-wk="'+i+'" title="Week '+anWeekNo(anData.weeks[i])+' ('+esc(anWeekRange(i))+'): '+anFmt(v[k], anUnit)+(i===W-1?" so far":"")+'">'+
+    '<i style="height:'+Math.max(3, v[k]/mx*90)+'px"></i><span>'+anWeekNo(anData.weeks[i])+'</span></button>').join("")+'</div>';
+}
+function anWeekHtml(){
+  if(!anWeekOk()) return '<div class="an-card"><h3>Week by week</h3><p class="an-foot">The week report needs the Sheet script v123. Deploy it, then press Refresh.</p></div>';
+  const W = anData.weeks.length, wk = anWkSel(), pv = wk - 1, no = anWeekNo(anData.weeks[wk]);
+  const pno = pv >= 0 ? anWeekNo(anData.weeks[pv]) : null;
+  const ea = anWkTot(wk, "ea"), kg = anWkTot(wk, "kg"), pea = anWkTot(pv, "ea"), pkg = anWkTot(pv, "kg");
+  const both = ["loop","flashfood"];
+  const lEa = anWkTot(wk,"ea",["loop"]), fEa = anWkTot(wk,"ea",["flashfood"]), lKg = anWkTot(wk,"kg",["loop"]), fKg = anWkTot(wk,"kg",["flashfood"]);
+  const dEa = [0,0,0,0,0,0,0], dKg = [0,0,0,0,0,0,0];
+  anLists().forEach(L=>{ anWkDays(wk,"ea",L).forEach((v,i)=>dEa[i]+=v); anWkDays(wk,"kg",L).forEach((v,i)=>dKg[i]+=v); });
+  const key = anUnit === "kg" ? dKg : dEa, bi = key.some(v=>v>0) ? key.indexOf(Math.max(...key)) : -1;
+  const cmpT = (a, b, u)=>{ if(b == null) return '<small>first week shown</small>'; const t = anDiff(a, b, u);
+    return '<small class="'+(t.charAt(0)==="▲"?"up":(t.charAt(0)==="▼"?"down":""))+'">'+t+' vs wk '+pno+'</small>'; };
+  const cur = wk === W - 1;
+  const soFar = !cur ? '<span class="an-note">Week '+anWeekNo(anData.weeks[W-1])+' ('+esc(anWeekRange(W-1))+') so far: '+anFmt(anWkTot(W-1,"ea"),"ea")+' · '+anFmt(anWkTot(W-1,"kg"),"kg")+'</span>' : "";
+  const tiles =
+    '<div class="pc-tile"><span>Each</span><b>'+Math.round(ea)+'</b>'+cmpT(ea, pea, "ea")+'</div>'+
+    '<div class="pc-tile"><span>kg</span><b>'+(Math.round(kg*10)/10).toFixed(1)+'</b>'+cmpT(kg, pkg, "kg")+'</div>'+
+    '<div class="pc-tile"><span>Loop · Flashfood</span><b>'+Math.round(lEa)+' · '+Math.round(fEa)+' ea</b><small>'+(Math.round(lKg*10)/10).toFixed(1)+' · '+(Math.round(fKg*10)/10).toFixed(1)+' kg</small></div>'+
+    '<div class="pc-tile"><span>Busiest day</span><b>'+(bi >= 0 ? esc(anDayOf(wk, bi).toLocaleDateString(undefined,{weekday:"long"})) : "—")+'</b><small>'+(bi >= 0 ? anFmt(dEa[bi],"ea")+' · '+anFmt(dKg[bi],"kg") : "no scrap this week")+'</small></div>';
+  const legend = '<div class="an-legend">'+anLists().map(L=>'<span><i style="background:'+(L==="loop"?"var(--laser)":"var(--ok)")+'"></i>'+(L==="loop"?"Loop":"Flashfood")+'</span>').join("")+'</div>';
+  const rows = anWkItems(wk), f = (v, u)=> u === "kg" ? (Math.round(v*10)/10).toFixed(1) + " kg" : Math.round(v) + " ea";
+  const body = rows.length ? rows.map(r=>{
+    const u = r.it.unit, ch = r.cur - r.prev, chr = u === "kg" ? Math.round(ch*10)/10 : Math.round(ch);
+    const j = anJudge(r.it), pct = r.deliv ? Math.round(r.cur / r.deliv * 100) + "%" : "—";
+    return '<tr><td class="nm"><b>'+esc(r.it.name || "(no name)")+'</b><small>'+(u==="kg"?"kg":"each")+'</small></td>'+
+      '<td class="n">'+f(r.loop,u)+'</td><td class="n">'+f(r.ff,u)+'</td><td class="n"><b>'+f(r.cur,u)+'</b></td>'+
+      '<td class="n">'+(pv >= 0 ? f(r.prev,u) : "—")+'</td><td class="n '+(chr>0?"up":(chr<0?"down":""))+'">'+(chr>0?"+":(chr<0?"−":""))+(u==="kg"?Math.abs(chr).toFixed(1):Math.abs(chr))+'</td>'+
+      '<td class="n">'+pct+'</td><td><span class="an-sug '+j.sug+'" title="'+esc(j.why)+'">'+(j.sug==="less"?"Order less":(j.sug==="watch"?"Watch":"Fine"))+'</span></td></tr>';
+  }).join("") : '<tr><td colspan="8" class="an-empty">Nothing scrapped this week'+(pv >= 0 ? " or the week before" : "")+'.</td></tr>';
+  return '<div class="an-wkbar"><button type="button" class="pc-btn an-wkstep" data-step="-1" aria-label="Week before"'+(wk<=0?" disabled":"")+'>‹</button>'+
+      '<div class="an-wkname"><b>Week '+no+'</b><span>'+esc(anWeekRange(wk, true))+(cur ? " · so far" : (wk === W-2 ? " · last full week" : ""))+'</span></div>'+
+      '<button type="button" class="pc-btn an-wkstep" data-step="1" aria-label="Week after"'+(wk>=W-1?" disabled":"")+'>›</button>'+soFar+'</div>'+
+    '<div class="pc-tiles">'+tiles+'</div>'+
+    '<div class="an-grid"><div class="an-card"><h3>By day · '+(anUnit==="kg"?"kg":"each")+'</h3><div class="sub">Sunday to Saturday</div>'+legend+anDayChart(wk)+'</div>'+
+      '<div class="an-card"><h3>8 weeks · '+(anUnit==="kg"?"kg":"each")+'</h3><div class="sub">Click a week to open it</div>'+anWeeksMini(wk)+'</div></div>'+
+    '<div class="an-card"><h3>Items this week</h3><div class="sub">Most scrapped first · Week '+no+' against week '+(pno == null ? "—" : pno)+'</div>'+
+      '<div style="overflow-x:auto"><table class="an-tbl an-wtbl"><thead><tr><th>Item</th><th>Loop</th><th>Flashfood</th><th>Wk '+no+'</th><th>Wk '+(pno == null ? "—" : pno)+'</th><th>Change</th><th>Of delivered</th><th>Suggestion</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
+      '<p class="an-foot">Each and kg are never added together. Of delivered = this week’s scrap against the cases shipped this week on the invoices (by Article #) times the pack size. Suggestions use the last 4 full weeks. CatCaddy never suggests ordering more (no sales data).</p></div>';
+}
+/* ---- Print / PDF: one week on paper, both lists, every item ---- */
+function anPrintWeek(){
+  if(!anData || !anWeekOk()){ toast("Load the week report first"); return; }
+  const wk = anWkSel(), W = anData.weeks.length, pv = wk - 1, no = anWeekNo(anData.weeks[wk]), pno = pv >= 0 ? anWeekNo(anData.weeks[pv]) : null;
+  const both = ["loop","flashfood"], t = (i,u,l)=>anWkTot(i,u,l||both);
+  const f = (v, u)=> u === "kg" ? (Math.round(v*10)/10).toFixed(1) + " kg" : Math.round(v) + " ea";
+  const dEa = [0,0,0,0,0,0,0], dKg = [0,0,0,0,0,0,0];
+  both.forEach(L=>{ anWkDays(wk,"ea",L).forEach((v,i)=>dEa[i]+=v); anWkDays(wk,"kg",L).forEach((v,i)=>dKg[i]+=v); });
+  const saveL = anList; anList = "both"; const rows = anWkItems(wk); anList = saveL;
+  const dh = [0,1,2,3,4,5,6].map(i=>{ const d = anDayOf(wk,i); return '<th>'+esc(d.toLocaleDateString(undefined,{weekday:"short"})+" "+d.getDate())+'</th>'; }).join("");
+  const vs = (u)=>{ if(pv < 0) return "—"; const d = t(wk,u) - t(pv,u), r = u==="kg" ? Math.round(d*10)/10 : Math.round(d); return (r>0?"+":(r<0?"−":"±"))+(u==="kg"?Math.abs(r).toFixed(1)+" kg":Math.abs(r)+" ea"); };
+  const printed = new Date().toLocaleDateString(undefined,{weekday:"short", month:"short", day:"numeric"});
+  const html =
+    '<div class="anp-top"><div><div class="anp-eye">Atlantic Superstore #0374 · Produce</div><h1>Scrap report — Week '+no+'</h1></div>'+
+      '<div class="anp-when"><b>'+esc(anWeekRange(wk, true))+'</b><span>Printed '+esc(printed)+(wk === W-1 ? " · week not finished" : "")+'</span></div></div>'+
+    '<div class="anp-sum">'+
+      '<div><span>Loop</span><b>'+f(t(wk,"ea",["loop"]),"ea")+' · '+f(t(wk,"kg",["loop"]),"kg")+'</b></div>'+
+      '<div><span>Flashfood</span><b>'+f(t(wk,"ea",["flashfood"]),"ea")+' · '+f(t(wk,"kg",["flashfood"]),"kg")+'</b></div>'+
+      '<div><span>Total</span><b>'+f(t(wk,"ea"),"ea")+' · '+f(t(wk,"kg"),"kg")+'</b></div>'+
+      '<div><span>vs Week '+(pno == null ? "—" : pno)+'</span><b>'+vs("ea")+' · '+vs("kg")+'</b></div></div>'+
+    '<h2>By day</h2><table class="anp-t"><thead><tr><th>Day</th>'+dh+'<th>Week</th></tr></thead><tbody>'+
+      '<tr><td>Each</td>'+dEa.map(v=>'<td>'+Math.round(v)+'</td>').join("")+'<td><b>'+Math.round(t(wk,"ea"))+'</b></td></tr>'+
+      '<tr><td>kg</td>'+dKg.map(v=>'<td>'+(Math.round(v*10)/10).toFixed(1)+'</td>').join("")+'<td><b>'+(Math.round(t(wk,"kg")*10)/10).toFixed(1)+'</b></td></tr></tbody></table>'+
+    '<h2>Items (most scrapped first)</h2><table class="anp-t anp-items"><thead><tr><th>Item</th><th>PLU / barcode</th><th>Loop</th><th>Flashfood</th><th>Wk '+no+'</th><th>Wk '+(pno == null ? "—" : pno)+'</th></tr></thead><tbody>'+
+      (rows.length ? rows.map(r=>{ const u = r.it.unit;
+        return '<tr><td>'+esc(r.it.name || "(no name)")+'</td><td>'+esc(r.it.code || "")+'</td><td>'+f(r.loop,u)+'</td><td>'+f(r.ff,u)+'</td><td><b>'+f(r.cur,u)+'</b></td><td>'+(pv>=0?f(r.prev,u):"—")+'</td></tr>'; }).join("")
+        : '<tr><td colspan="6">Nothing scrapped this week.</td></tr>')+'</tbody></table>'+
+    '<p class="anp-foot">Each and kg are never added together. Week = Sunday to Saturday (Loblaw week). CatCaddy</p>';
+  let box = document.getElementById("anPrint");
+  if(!box){ box = document.createElement("div"); box.id = "anPrint"; document.body.appendChild(box); }
+  box.innerHTML = html;
+  const done = ()=>{ document.body.classList.remove("an-printing"); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  document.body.classList.add("an-printing");
+  const t0 = document.title; document.title = "Scrap report Week " + no;
+  try{ window.print(); }catch(e){}
+  document.title = t0;
+  setTimeout(done, 1500);
+}
 function renderAnalytics(){
   const host = document.getElementById("anBody"); if(!host) return;
   if(!anPw() || !anData){
@@ -20214,8 +20447,13 @@ function renderAnalytics(){
     return;
   }
   const W = anData.weeks.length, last = W - 2;
+  const sunW = anData.weekStart === "sun";
   const seg = (key, cur, opts)=>'<div class="an-seg">'+opts.map(o=>'<button type="button" data-k="'+key+'" data-v="'+o[0]+'" class="'+(cur===o[0]?"on":"")+'">'+o[1]+'</button>').join("")+'</div>';
   const one = u=>{ const t = new Array(W).fill(0); anLists().forEach(L=>((anData.totals[L]||{})[u]||[]).forEach((v,i)=>t[i]+=v)); return t; };
+  const modeBar = '<div class="an-bar">'+seg("mode", anMode, [["week","Week by week"],["trend",W+"-week trend"]])+
+      seg("list", anList, [["both","Both"],["loop","Loop"],["flashfood","Flashfood"]])+
+      seg("unit", anUnit, [["ea","Each"],["kg","kg"]])+'</div>';
+  if(anMode === "week"){ host.innerHTML = modeBar + anWeekHtml(); return; }
   const tEa = one("ea"), tKg = one("kg");
   const cmp = (t)=>{ const a = anAvg(t, [W-5,W-4,W-3,W-2]); if(a == null || !a) return '<small>no earlier weeks to compare</small>';
     const p = Math.round((t[W-1]-a)/a*100); return '<small class="'+(p>0?"up":(p<0?"down":""))+'">'+(p>0?"▲ ":(p<0?"▼ ":""))+Math.abs(p)+'% vs 4-week average</small>'; };
@@ -20237,7 +20475,8 @@ function renderAnalytics(){
     '<div class="pc-tile"><span>Scrapped of delivered</span><b>'+(dv>0 ? (Math.round(scr/dv*1000)/10)+"%" : "—")+'</b><small>'+ac.withArt+' of '+ac.total+' items have an Article #</small></div>';
   // weekday share over the 12 weeks (selected lists + unit)
   const wd = new Array(7).fill(0); anLists().forEach(L=>((anData.weekday[L]||{})[anUnit]||[]).forEach((v,i)=>wd[i]+=v));
-  const wsum = wd.reduce((a,b)=>a+b,0), wmx = Math.max(...wd), DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"], FULL = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  const wsum = wd.reduce((a,b)=>a+b,0), wmx = Math.max(...wd), DAYS = sunW ? ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"] : ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
+    FULL = sunW ? ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"] : ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
   const pk = wsum ? wd.indexOf(wmx) : -1;
   const wdHtml = '<div class="an-wd">'+wd.map((v,i)=>{ const p = wsum ? Math.round(v/wsum*100) : 0;
     return '<div class="'+(i===pk?"pk":"")+'" title="'+FULL[i]+': '+anFmt(v, anUnit)+' ('+p+'%)"><b>'+p+'%</b><i style="height:'+(wmx?Math.max(2,v/wmx*100):2)+'px"></i><span>'+DAYS[i]+'</span></div>'; }).join("")+'</div>'+
@@ -20262,9 +20501,7 @@ function renderAnalytics(){
       '<td><span class="an-sug '+j.sug+'">'+(j.sug==="less"?"Order less":(j.sug==="watch"?"Watch":"Fine"))+'</span><span class="an-why">'+esc(j.why)+'</span></td></tr>' + hist;
   }).join("") : '<tr><td colspan="7" class="an-empty">No '+(anUnit==="kg"?"kg":"each")+' items scrapped in these weeks.</td></tr>';
   host.innerHTML =
-    '<div class="an-bar">'+seg("list", anList, [["both","Both"],["loop","Loop"],["flashfood","Flashfood"]])+
-      seg("unit", anUnit, [["ea","Each"],["kg","kg"]])+
-      '<span class="an-note">Last '+W+' weeks · Weeks run Monday to Sunday · Each and kg are never added together.</span></div>'+
+    modeBar.replace(/<\/div>$/, '<span class="an-note">Last '+W+' weeks · Weeks run '+(sunW ? "Sunday to Saturday" : "Monday to Sunday")+' · Each and kg are never added together.</span></div>')+
     '<div class="pc-tiles">'+tiles+'</div>'+
     '<div class="an-grid"><div class="an-card"><h3>Weekly scrap · '+(anUnit==="kg"?"kg":"each")+'</h3><div class="sub">This week so far is the last bar. A dashed box = a week with no scrap lists.</div>'+legend+anChartSvg()+'</div>'+
       '<div class="an-card"><h3>Which day we scrap most</h3><div class="sub">Share of a week’s scrap, last '+W+' weeks</div>'+wdHtml+'</div></div>'+
@@ -20274,7 +20511,11 @@ function renderAnalytics(){
 }
 document.getElementById("anBody").addEventListener("click", e=>{
   const b = e.target.closest(".an-seg button");
-  if(b){ if(b.dataset.k === "list") anList = b.dataset.v; else { anUnit = b.dataset.v; anOpen = null; } renderAnalytics(); return; }
+  if(b){ if(b.dataset.k === "list") anList = b.dataset.v; else if(b.dataset.k === "mode"){ anMode = b.dataset.v; pcRenderHead("analytics"); } else { anUnit = b.dataset.v; anOpen = null; } renderAnalytics(); return; }
+  const st = e.target.closest(".an-wkstep");
+  if(st && anData){ anWk = Math.max(0, Math.min(anData.weeks.length - 1, anWkSel() + (+st.dataset.step))); renderAnalytics(); return; }
+  const mw = e.target.closest(".an-mini button[data-wk]");
+  if(mw){ anWk = +mw.dataset.wk; renderAnalytics(); return; }
   const r = e.target.closest("tr.it");
   if(r){ anOpen = anOpen === r.dataset.key ? null : r.dataset.key; renderAnalytics(); }
 });

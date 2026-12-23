@@ -442,6 +442,14 @@
     color:var(--paper);border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;
     font-family:var(--mono);margin-left:4px}
   .lookup-note{font-size:12px;color:var(--muted);margin-top:-6px;margin-bottom:10px}
+  /* v156: article number suggested from the invoices, waiting for its check mark */
+  .modal .plu-row .art-ok{display:flex;align-items:center;justify-content:center;border-color:var(--ok);color:var(--ok);background:transparent}
+  .modal .plu-row .art-ok.hidden{display:none}
+  .art-ok svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .modal .plu-row .art-ok.on{background:var(--ok);color:#fff}
+  .overlay .modal .field input.art-sug{border-color:var(--ok);border-style:dashed}
+  .art-note{margin:6px 0 0}
+  .art-note:empty{display:none}
   .name-sug{font-size:12px;color:var(--muted);margin-top:6px;margin-bottom:2px}
   .name-sug b{font-weight:700}
   .name-sug button{background:none;border:none;color:var(--laser);font:inherit;font-weight:700;cursor:pointer;padding:0}
@@ -2683,7 +2691,7 @@
        older one is still alive it hands Chrome the OLD manifest — no id, still
        called "Label" — so Chrome keeps recognising the app it already has. A
        different URL is a different cache entry, so this one cannot be stale. -->
-  <link rel="manifest" href="./manifest.json?v=155.15">
+  <link rel="manifest" href="./manifest.json?v=156">
   <meta name="theme-color" content="#14171A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3862,7 +3870,12 @@
     </div>
     <div class="field">
       <label for="mArticle">Article # <span class="hint">(optional — warehouse code)</span></label>
-      <input id="mArticle" inputmode="numeric" placeholder="e.g. 20868985002" autocomplete="off">
+      <div class="plu-row">
+        <input id="mArticle" inputmode="numeric" placeholder="e.g. 20868985002" autocomplete="off">
+        <button type="button" class="qty-btn art-ok hidden" id="mArtOk" aria-label="Confirm this article number" title="Confirm this article number"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-11"/></svg></button>
+      </div>
+      <div class="plu-drop hidden" id="mArtDrop"></div>
+      <p class="lookup-note art-note" id="mArtNote"></p>
     </div>
     <div class="field two-up">
       <div>
@@ -5260,16 +5273,16 @@ function setManualUnit(kg){
     if(plus)  plus.style.display  = "";
   }
 }
-function fillFromCatalog(hit, {overwrite=false}={}){
+function fillFromCatalog(hit){
   if(!hit) return;
+  mArtSuggest();   // v156: the article number is offered with its check mark, never just set
   // If we've learned how this product is counted, pre-select that unit.
   const remembered = recallUnit({article:hit.art, code:hit.code, name:hit.name});
   if(remembered != null) setManualUnit(remembered);
-  const set=(id,v)=>{ const el=document.getElementById(id); if(el && (overwrite || !el.value)) el.value=v; };
+  const set=(id,v)=>{ const el=document.getElementById(id); if(el && !el.value) el.value=v; };
   set("mName", hit.name);
   set("mPack", hit.pack);
   set("mSize", hit.size);
-  set("mArticle", hit.art);
   if(hit.code) set("mCode", hit.code);
   const note=document.getElementById("mKnown");
   if(note){
@@ -5286,8 +5299,7 @@ function fillFromCatalog(hit, {overwrite=false}={}){
   applyDbDefaults(hit.plu, hit.code);   // Sheet database default origin + unit
 }
 document.getElementById("mArticle").addEventListener("input", e=>{
-  const hit=catalogByArticle(e.target.value);
-  if(hit) fillFromCatalog(hit,{overwrite:true});
+  mArtTyped(e.target.value);
 });
 document.getElementById("mCode").addEventListener("input", renderMFormBarcode);
 document.getElementById("mCode").addEventListener("input", e=>{
@@ -5298,6 +5310,7 @@ document.getElementById("mCode").addEventListener("input", e=>{
   if(dh){
     const set=(id,v)=>{ const el=document.getElementById(id); if(el && !el.value && v) el.value=v; };
     set("mName", dh.name); set("mPack", dh.pack); set("mSize", dh.size);
+    if(dh.art && _mArt.st !== "ok"){ mArtDrop(); mArtSaved(dh.art); }
     applyDbDefaults(null, code);
   }
 });
@@ -5306,6 +5319,7 @@ document.getElementById("mPlu").addEventListener("input", e=>{
   const dh = dbHitForPlu(plu);
   if(dh){
     const el=document.getElementById("mName"); if(el && !el.value && dh.name) el.value = dh.name;
+    if(dh.art && _mArt.st !== "ok"){ mArtDrop(); mArtSaved(dh.art); }
     applyDbDefaults(plu, null);
   }
 });
@@ -6479,7 +6493,7 @@ async function dbBrandHeal(splitN, fills, conflicts, manual){
 async function pullDb(opts){
   const d = await callProxy({ action:"getDb" });
   if(d && d.ok){
-    const pMap = {}; (d.plu || []).forEach(r=>{ if(r.plu) pMap[r.plu] = { name:r.name, brand:r.brand, packWt:r.packWt, origin:r.origin, unit:r.unit, store:r.store, deck:r.deck, sbar:r.sbar, art:r.art, mark:r.mark||"" }; });
+    const pMap = {}; (d.plu || []).forEach(r=>{ if(r.plu) pMap[r.plu] = { name:r.name, brand:r.brand, packWt:r.packWt, origin:r.origin, unit:r.unit, pack:r.pack||r.caseCount||"", size:r.size||"", store:r.store, deck:r.deck, sbar:r.sbar, art:r.art, mark:r.mark||"" }; });
     // v152: the Sheet drops leading zeros (number cells) -- put them back before
     // the code is used for anything (drawing, search, autofill).
     const bMap = {}; (d.barcodes || []).forEach(r=>{ if(r.code) r.code = bcRestoreZeros(String(r.code).replace(/\D/g,"")); if(r.code) bMap[r.code] = { name:r.name, brand:r.brand, packWt:r.packWt, origin:r.origin, unit:r.unit, pack:r.pack, size:r.size, store:r.store, deck:r.deck, sbar:r.sbar, art:r.art, mark:r.mark||"" }; });
@@ -6495,6 +6509,7 @@ async function pullDb(opts){
     d.brandSplit = _splitN; d.brandFills = _fills; d.brandConflicts = _conf;
     dbSet(KEY_DBPLU, JSON.stringify(pMap));
     dbSet(KEY_DBBC, JSON.stringify(bMap));
+    if(Array.isArray(d.articles)){ try{ localStorage.setItem(KEY_DBART, JSON.stringify(d.articles)); }catch(e){} }   // v156
     _lbInval();   // a synced brand column may introduce new learned brands
     localStorage.setItem(KEY_DBAT, d.at || new Date().toISOString());
     applyStoreOverrides();
@@ -6977,7 +6992,7 @@ function searchEntries(q){
   const pm = dbPluMap();
   for(const plu in pm){ const c = pm[plu];
     if(hitPlu(c.name, c.brand, plu)) push({ name:c.name||"", code:"", plu:String(plu),
-      brand:c.brand||"", packWt:c.packWt||"", pack:"", size:"", unit:c.unit||"",
+      brand:c.brand||"", packWt:c.packWt||"", pack:c.pack||"", size:c.size||"", unit:c.unit||"",
       store:storeVal(c.store)===true, deck:storeVal(c.deck)===true, sbar:storeVal(c.sbar)===true,
       art:flagArt(c, "") }); }
   // hardcoded store PLUs (offline source of truth)
@@ -7132,6 +7147,7 @@ function openManualPrefilled(c){
     if(u==="ea" || u==="each") setManualUnit(false);
     else if(u) setManualUnit(true);
   }
+  mArtOpen(c);
   manOverlay.classList.remove("hidden");
   document.body.style.overflow = "hidden";
   renderMFormBarcode();
@@ -8075,7 +8091,7 @@ let rec = null, micOn = false, heardText = "";
 let micMode = "scrap";
 /* Single source of truth for the build number. Bump on EVERY change so the
    About screen always tells the user whether they're on the latest. */
-const APP_VERSION = "v155.15";
+const APP_VERSION = "v156";
 /* ---- tap vs hold ----
    A produce room is loud, so the short press stays exactly as it was: one
    burst, one commit, nothing running while a forklift goes past. Holding is
@@ -8693,6 +8709,7 @@ document.getElementById("fabAdd").addEventListener("click", ()=>{
   document.getElementById("mPluDrop").classList.add("hidden");
   _mEditKind = ""; _mEditKey = ""; mExtraRender();   // v152: a new item has nothing to delete
   renderMFormBarcode();
+  mArtOpen(null);
   manOverlay.classList.remove("hidden");
   document.body.style.overflow = "hidden";
 });
@@ -8714,6 +8731,237 @@ document.getElementById("mQtyMinus").addEventListener("click", ()=>{
    bar than PLU matching and always offered, never silently filled: a barcode
    is exact, so a confident wrong one is worse than a blank box.           */
 let mSuggest = null;
+
+/* ================= article number from the invoices (v156) =================
+   The invoice knows every item's article number; nobody should type them in.
+   Opening an item compares its name, brand and size / count with the built-in
+   list, the Sheet's Articles tab (learned from every invoice) and the invoices
+   on this phone.
+     one clear match   -> number + blank fields filled in, green check to confirm
+     several           -> a short list to pick from
+     anything weaker   -> left blank (a wrong article number is worse than none)
+   Nothing suggested is saved until it's confirmed, and a field that already has
+   something in it is never touched. A number typed by hand needs no check.     */
+const KEY_DBART = "label_dbart_v1";
+const AM_BRANDS = [["REN",/\bren[e\u00e9]e'?s\b/ig],["BELL",/\bbelleisle\b/ig],["MANN",/\bmann'?s\b/ig],["FOLI",/\bfolia\b/ig],
+  ["EATS",/\beat\s*smart\b/ig],["BOLT",/\bbolthouse(\s*farms?)?\b/ig],["COVE",/\bcove\b/ig],["FRAT",/\bfresh\s*attitude\b/ig],
+  ["DUDA",/\bduda\b/ig],["POMW",/\bpom\s*wonderful\b/ig]];
+// packaging and filler: says nothing about WHICH product it is
+const AM_SKIP = new Set(["and","the","of","in","with","bag","bags","prepack","fc","cello","poly","paper","wrapped","fresh","chop","chopped","salad","market","tri","org","organic","organics","bulk"]);
+const AM_KIND = { kit:"kit", dressing:"dressing", smoothie:"smoothie", juice:"juice", dip:"dip" };
+const AM_SIZEW = { small:"s", sm:"s", medium:"m", med:"m", large:"l", lg:"l", xl:"xl", jumbo:"xl" };
+
+/* "6x350.000ML" -> {n:6, g:350, vol:true}; "8x3.000EA" -> {n:8, ct:3}; "1x1.000KG" -> loose */
+function amSize(size){
+  const m = String(size||"").toLowerCase().replace(/,/g,".").match(/^\s*(?:(\d+)\s*x\s*)?(\d+(?:\.\d+)?)\s*(kg|g|ml|m|l|lb|oz|ea)\b/);
+  if(!m) return null;
+  const n = m[1] ? parseInt(m[1],10) : 1, v = parseFloat(m[2]);
+  if(!(v > 0)) return null;
+  if(m[3] === "ea") return { n, ct:v };
+  if(m[3] === "kg" && v === 1 && n === 1) return { n, loose:true };
+  const k = { kg:1000, g:1, ml:1, m:1, l:1000, lb:453.6, oz:28.35 }[m[3]];
+  return (v * k < 10) ? null : { n, g:v * k, vol:/^(ml|m|l)$/.test(m[3]) };
+}
+function amWeight(t){
+  const m = String(t||"").toLowerCase().match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|l|lt|lbs?|oz)\b/);
+  if(!m) return null;
+  const k = { kg:1000, g:1, ml:1, l:1000, lt:1000, lb:453.6, lbs:453.6, oz:28.35 }[m[2]], g = parseFloat(m[1]) * k;
+  return g >= 10 ? { g, vol:/^(ml|l|lt)$/.test(m[2]) } : null;
+}
+function amCount(t){
+  const m = String(t||"").toLowerCase().match(/\b(\d{1,2})\s*(?:pk|ct|pack|count)\b/);
+  const n = m ? parseInt(m[1],10) : 0;
+  return (n > 1 && n <= 24) ? n : 0;
+}
+/* a name (+ brand) -> what can be compared */
+function amParse(name, brand){
+  const raw = (String(brand||"") + " " + String(name||"")).replace(/[\u2018\u2019]/g,"'");
+  let s = raw.replace(/\bpresident'?s\s*choice\s*organics?\b|\bpc\s*organics?\b/ig," PCO ");
+  const brands = {};
+  AM_BRANDS.forEach(b=>{ s = s.replace(b[1], ()=>{ brands[b[0]] = 1; return " "; }); });
+  const nm = nmNormalize(s);
+  nm.tags.forEach(t=>{ if(nmTagKind(t) === "brand" && !/^org/i.test(t)) brands[String(t).toUpperCase()] = 1; });
+  const words = new Set(), kinds = new Set(), sizes = new Set();
+  nm.core.toLowerCase()
+    .replace(/\bhot\s*house\b/g," ").replace(/\d+(\.\d+)?\s*(lt|cnt|lbs?|kg|g|ml|l|oz|pk|ct|ea|row)\b/g," ")
+    .split(/[^a-z\u00e0-\u00ff]+/).forEach(w=>{
+      if(w.length < 2 || AM_SKIP.has(w)) return;
+      if(AM_KIND[w]){ kinds.add(AM_KIND[w]); return; }
+      if(AM_SIZEW[w]){ sizes.add(AM_SIZEW[w]); return; }
+      words.add(w.replace(/ies$/,"y").replace(/oes$/,"o").replace(/([^s])s$/,"$1"));
+    });
+  return { words, kinds, sizes, brand:Object.keys(brands).sort().join(" "),
+           org: !!brands.PCO || /\borg(anics?)?\b/i.test(raw), wt:amWeight(raw), ct:amCount(raw) };
+}
+/* every article we know: Map art -> {art, name, pack, size, code, brand, names:[parsed]} */
+let _amList = null;
+function amArticles(){
+  if(_amList) return _amList;
+  const m = new Map();
+  const add = (art, name, desc, brand, pack, size, code, src)=>{
+    art = String(art||"").replace(/\D/g,"");
+    if(!/^\d{7,12}$/.test(art) || !(name || desc)) return;
+    const e = m.get(art) || { art, name:"", pack:"", size:"", code:"", brand:"", names:[], src };
+    if(!e.name) e.name = name || desc;
+    if(pack) e.pack = String(pack); if(size) e.size = String(size);
+    if(code) e.code = code; if(brand) e.brand = brand;
+    if(src === "invoice") e.src = src;
+    [name, desc].forEach(t=>{ if(t && !e.names.some(x=>x.t === t)) e.names.push({ t, b:brand||"" }); });
+    m.set(art, e);
+  };
+  CATALOG.forEach(c=>add(c.art, c.name, "", c.brand, c.pack, c.size, c.code, "built-in"));
+  try{ JSON.parse(localStorage.getItem(KEY_DBART)||"[]").forEach(a=>add(a[0], a[1], a[2], a[3], a[4], a[5], "", "invoice")); }catch(e){}
+  try{
+    const pages = []; orders().forEach(iv=>(iv.pages||[]).forEach(p=>pages.push(p)));
+    pages.sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(p=>(p.rows||[]).forEach(r=>{
+      if(r && (r.conf === "pdf" || r.ok !== false)) add(r.art, r.item, r.desc, r.brand, r.pack, r.size, "", "invoice"); }));
+  }catch(e){}
+  m.forEach(e=>{ e.names = e.names.map(x=>amParse(x.t, x.b || e.brand)); });
+  return (_amList = m);
+}
+const _amSame = (a,b)=> a.size === b.size && [...a].every(x=>b.has(x));
+const _amClash = (a,b)=> a.size && b.size && !_amSame(a,b);
+/* does this item go with this article? strict: size and count have to agree */
+function amFits(it, p, e){
+  if(!it.words.size || !_amSame(it.words, p.words)) return false;
+  if(it.brand !== p.brand || it.org !== p.org) return false;
+  if(_amClash(it.sizes, p.sizes) || _amClash(it.kinds, p.kinds)) return false;
+  const sz = amSize(e.size) || {}, wt = sz.g ? sz : p.wt;
+  const ct = p.ct || (sz.ct > 1 ? sz.ct : 0);
+  if(it.plu && !it.wt && !it.ct){                  // loose produce: never a bag or a clamshell
+    if(ct || wt) return false;
+    return it.kg ? !!sz.loose : !!(sz.ct || sz.loose);
+  }
+  if(it.ct || ct) return it.ct === ct && !(it.wt && wt && Math.abs(it.wt.g - wt.g) > it.wt.g * .03);
+  if(it.wt) return !!wt && it.wt.vol === wt.vol && Math.abs(it.wt.g - wt.g) <= it.wt.g * .03;
+  return !!(wt || sz.ct);                          // bagged item, bulk line: can't tell
+}
+function amFind(q){
+  const all = [...amArticles().values()], code = String(q.code||"").replace(/\D/g,"").replace(/^0+/,"");
+  if(code){ const x = all.filter(e=>e.code && String(e.code).replace(/^0+/,"") === code); if(x.length) return x; }
+  if(!String(q.name||"").trim()) return [];
+  const it = amParse(q.name, q.brand);
+  if(q.packWt){ it.wt = amWeight(q.packWt) || it.wt; it.ct = amCount(q.packWt) || it.ct; }
+  it.plu = !code && !!q.plu; it.kg = !!q.kg;
+  if(it.plu && /^9\d{4}$/.test(String(q.plu))) it.org = true;
+  return all.filter(e=>e.names.some(p=>amFits(it, p, e)));
+}
+
+/* --- the Article # field --- st: "" blank | "sug" waiting for the check | "ok" saved, confirmed or typed | "off" cleared by hand */
+let _mArt = { st:"", art:"", fills:{}, sig:"" };
+const _mEl = id=>document.getElementById(id);
+function mArtPaint(note){
+  const b = _mEl("mArtOk"), sug = _mArt.st === "sug";
+  b.classList.toggle("hidden", !(sug || (_mArt.st === "ok" && _mEl("mArticle").value.trim())));
+  b.classList.toggle("on", !sug);
+  b.setAttribute("aria-label", sug ? "Confirm this article number" : "Article number confirmed");
+  b.title = b.getAttribute("aria-label");
+  _mEl("mArticle").classList.toggle("art-sug", sug);
+  ["mPack","mSize","mPackWt","mBrand","mName"].forEach(id=>_mEl(id).classList.toggle("art-sug", sug && _mArt.fills[id] !== undefined && _mEl(id).value === _mArt.fills[id]));
+  _mEl("mArtNote").textContent = note || "";
+}
+function mArtDesc(e){ return [e.brand, e.name, e.pack ? "pack " + e.pack : "", e.size].filter(Boolean).join(" \u00b7 "); }
+/* take back whatever a suggestion filled in, unless it was edited since */
+function mArtUnfill(){
+  for(const id in _mArt.fills){ const el = _mEl(id); if(el.value === _mArt.fills[id]) el.value = ""; }
+  _mArt.fills = {};
+}
+function mArtDrop(){
+  mArtUnfill();
+  if(_mArt.st === "sug") _mEl("mArticle").value = "";
+  _mArt.st = ""; _mArt.art = "";
+  _mEl("mArtDrop").classList.add("hidden"); _mEl("mArtDrop").innerHTML = "";
+  mArtPaint("");
+}
+/* blank fields only */
+function mArtFill(e, typed){
+  const put = (id, v)=>{ const el = _mEl(id); if(v && !el.value.trim()){ el.value = v; _mArt.fills[id] = v; } };
+  const sz = amSize(e.size), p = e.names[0];
+  if(typed){
+    const blank = !_mEl("mName").value.trim() && !_mEl("mCode").value.trim() && !_mEl("mPlu").value.trim();
+    put("mName", e.name);
+    // a derived code is the CASE's, not the item's -- only a real one, and only on an empty form
+    const c = blank && e.code ? CAT_BY_ART.get(e.art) : null;
+    if(c && c.code && !c.provisional) put("mCode", c.code);
+    if(p && p.brand && !/\s/.test(p.brand) && knownBrandSet()[p.brand]) put("mBrand", p.brand);
+  }
+  put("mPack", e.pack); put("mSize", e.size);
+  if(sz && sz.g) put("mPackWt", cleanWt(sz.vol ? (sz.g >= 1000 ? sz.g/1000 + "L" : Math.round(sz.g) + "mL") : (sz.g >= 1000 ? +(sz.g/1000).toFixed(2) + "kg" : Math.round(sz.g) + "g")));
+}
+function mArtSaved(art){
+  _mEl("mArticle").value = art; _mArt.st = "ok"; _mArt.art = art; _mArt.fills = {};
+  mArtPaint("");
+}
+function _mArtQuery(){
+  const v = id=>{ const el = _mEl(id); return (_mArt.fills[id] !== undefined && el.value === _mArt.fills[id]) ? "" : el.value.trim(); };
+  return { name:v("mName"), brand:v("mBrand"), packWt:v("mPackWt"), code:v("mCode"), plu:v("mPlu"), kg:mKg };
+}
+/* look (again) for this item's article number; quiet when nothing changed */
+function mArtSuggest(){
+  if(_mArt.st === "ok" || _mArt.st === "off") return;
+  const q = _mArtQuery(), sig = JSON.stringify(q);
+  if(sig === _mArt.sig) return;
+  mArtDrop(); _mArt.sig = sig;
+  const hits = amFind(q);
+  if(hits.length === 1){
+    _mArt.st = "sug"; _mArt.art = hits[0].art;
+    _mEl("mArticle").value = hits[0].art;
+    mArtFill(hits[0], false);
+    mArtPaint((hits[0].src === "invoice" ? "From the invoice: " : "From the built-in list: ") + mArtDesc(hits[0]) + ". Tap the check mark to confirm.");
+  } else if(hits.length > 1){
+    const box = _mEl("mArtDrop");
+    hits.slice(0,6).forEach(e=>{
+      const b = document.createElement("button"); b.type = "button";
+      b.textContent = e.art + " \u00b7 " + mArtDesc(e);
+      b.onclick = ()=>{ mArtDrop(); mArtSaved(e.art); mArtFill(e, false); mArtPaint(mArtDesc(e)); };
+      box.appendChild(b);
+    });
+    box.classList.remove("hidden");
+    mArtPaint("More than one match. Pick the right one, or leave it blank.");
+  }
+}
+function mArtTyped(val){
+  const art = String(val||"").replace(/\D/g,"");
+  mArtUnfill();
+  _mEl("mArtDrop").classList.add("hidden"); _mEl("mArtDrop").innerHTML = "";
+  _mArt.st = art ? "ok" : "off"; _mArt.art = art;
+  const e = art.length >= 7 ? amArticles().get(art) : null;
+  if(e) mArtFill(e, true);
+  mArtPaint(e ? mArtDesc(e) : "");
+}
+function mArtOpen(c){
+  _amList = null;
+  _mArt = { st:"", art:"", fills:{}, sig:"" };
+  _mEl("mArtDrop").classList.add("hidden"); _mEl("mArtDrop").innerHTML = "";
+  _mEl("mArticle").value = "";
+  if(c){
+    const code = String(c.code||"").replace(/\D/g,""), plu = String(c.plu||"").replace(/\D/g,"");
+    const rec = code ? dbHitForCode(code) : (plu ? dbHitForPlu(plu) : null);
+    const carried = !!rec || !!c.store;
+    // saved with the item, or the row IS a catalogue article being added
+    const art = String((rec && rec.art) || (!carried && c.art) || "").replace(/\D/g,"");
+    if(art){ mArtSaved(art); return; }
+  }
+  mArtPaint("");
+  if(c) mArtSuggest();
+}
+/* true when a suggestion was left unconfirmed: it and what it filled are taken out */
+function mArtBeforeSave(){
+  if(_mArt.st !== "sug") return false;
+  mArtDrop(); _mArt.sig = "";
+  return true;
+}
+document.getElementById("mArtOk").addEventListener("click", ()=>{
+  if(_mArt.st !== "sug") return;
+  const e = amArticles().get(_mArt.art);
+  _mArt.st = "ok"; _mArt.fills = {};
+  mArtPaint(e ? mArtDesc(e) : "");
+});
+// name, brand, size, PLU or unit changed (typed, picked or tapped): look again
+["focusout","click"].forEach(ev=>manOverlay.addEventListener(ev, e=>{
+  if(e.target && e.target.closest && e.target.closest("#mArticle,#mArtOk,#mArtDrop,#mSave,#mCancel,#manClose")) return;
+  setTimeout(()=>{ if(!manOverlay.classList.contains("hidden")) mArtSuggest(); }, 0);
+}));
 document.getElementById("mName").addEventListener("change", splitBrandIntoField);
 document.getElementById("mName").addEventListener("input", ()=>{
   mNameSuggest();
@@ -8737,6 +8985,8 @@ document.getElementById("mName").addEventListener("input", ()=>{
 });
 
 document.getElementById("mSave").addEventListener("click", ()=>{
+  const _artSkipped = mArtBeforeSave();   // v156: an unconfirmed suggestion is never saved
+  const _artMsg = _artSkipped ? " \u00b7 article number not confirmed" : "";
   const code = document.getElementById("mCode").value.trim();
   let name = document.getElementById("mName").value.trim();
   let brand = document.getElementById("mBrand").value.trim();
@@ -8795,19 +9045,19 @@ document.getElementById("mSave").addEventListener("click", ()=>{
     dbUpsert("bc", { barcode:code, brand:brand, name:name, packWt:packWt,
                      origin:originStr, unit:unitStr, pack:pack, size:size, store:store, caseCount:pack,
                      deck:deck, sbar:sbar, article:art });
-    toast(navigator.onLine ? "Saved \u2713" : "Saved \u2014 will sync when online");
+    toast((navigator.onLine ? "Saved \u2713" : "Saved \u2014 will sync when online") + _artMsg);
   } else if(plu){
     const pm = dbPluMap();
     pm[plu] = { name:name||"", brand:brand||"", packWt:packWt, origin:originStr,
-                unit:unitStr, store:store, deck:deck, sbar:sbar, art:art };
+                unit:unitStr, pack:pack, size:size, store:store, deck:deck, sbar:sbar, art:art };
     try{ dbSet(KEY_DBPLU, JSON.stringify(pm)); }catch(e){}
     if(name && !PLU.some(e=>e.plu === plu && e.name.toLowerCase() === name.toLowerCase())){
       savePlu(PLU.concat([{ plu, name, e:!mKg, own:true }])); VOCAB = null; SEED_KEYS = null;
     }
     dbUpsert("plu", { plu:plu, brand:brand, name:name, packWt:packWt,
-                      origin:originStr, unit:unitStr, store:store, caseCount:pack,
+                      origin:originStr, unit:unitStr, pack:pack, size:size, store:store, caseCount:pack,
                       deck:deck, sbar:sbar, article:art });
-    toast(navigator.onLine ? "Saved \u2713" : "Saved \u2014 will sync when online");
+    toast((navigator.onLine ? "Saved \u2713" : "Saved \u2014 will sync when online") + _artMsg);
   } else {
     return toast("Add a barcode or PLU to save it to the database");
   }
